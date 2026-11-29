@@ -47,9 +47,7 @@ curl -s http://localhost:8888/dolibarr/htdocs/custom/mcp/mcp.php \
 
 ### Apache supprime l'en-tête Authorization
 
-Certaines configurations Apache (CGI/FastCGI, dont MAMP) ne transmettent pas `Authorization` à PHP. Deux solutions :
-- ajouter `CGIPassAuth On` (ou `SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1`) dans la configuration Apache ou un `.htaccess` ;
-- ou envoyer la clé dans l'en-tête `X-Mcp-Key: dmcp_...`.
+Certaines configurations Apache en FastCGI (dont MAMP) ne transmettent pas `Authorization` à PHP. Le module contient un `.htaccess` qui corrige cela avec `SetEnvIf` (il faut que `AllowOverride` autorise les `.htaccess`). Sinon, envoyer la clé dans l'en-tête `X-Mcp-Key: dmcp_...`.
 
 ## Sécurité
 

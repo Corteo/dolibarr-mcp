@@ -238,6 +238,17 @@ class McpServerTest extends TestCase
 		$this->assertStringContainsString('Permission denied', $r['result']['content'][0]['text']);
 	}
 
+	public function testUnknownArgumentOnToolWithoutArguments()
+	{
+		$registry = new McpToolRegistry();
+		$registry->register(new DolibarrLessTool());
+		$server = new McpServer($registry, new McpContext());
+		$r = $this->call($server, 'tools/call', array('name' => 'noargs', 'arguments' => array('x' => 'y')));
+		$this->assertArrayHasKey('result', $r);
+		$this->assertTrue($r['result']['isError']);
+		$this->assertSame('Invalid arguments: x is not an accepted argument', $r['result']['content'][0]['text']);
+	}
+
 	public function testEmptyPropertiesAreEncodedAsObject()
 	{
 		$tool = new DolibarrLessTool();

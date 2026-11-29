@@ -41,6 +41,9 @@ if (!defined('NOSESSION')) {
 if (!defined('NODEFAULTVALUES')) {
 	define('NODEFAULTVALUES', '1');
 }
+if (!defined('NOSCANPOSTFORINJECTION')) {
+	define('NOSCANPOSTFORINJECTION', '1'); // The body is JSON read from php://input, $_POST is never used
+}
 if (!defined('NOBROWSERNOTIF')) {
 	define('NOBROWSERNOTIF', '1');
 }
@@ -96,6 +99,9 @@ dol_include_once('/mcp/class/McpKey.class.php');
 function mcp_send($status, $payload = null, $headers = array())
 {
 	http_response_code($status);
+	if ($payload === null) {
+		header('Content-Type: text/plain; charset=utf-8');
+	}
 	foreach ($headers as $h) {
 		header($h);
 	}

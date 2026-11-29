@@ -290,7 +290,7 @@ class McpSchemaValidator
 	public static function validate(array $arguments, array $schema)
 	{
 		$errors = array();
-		$properties = isset($schema['properties']) ? $schema['properties'] : array();
+		$properties = isset($schema['properties']) ? (array) $schema['properties'] : array();
 
 		foreach (isset($schema['required']) ? $schema['required'] : array() as $req) {
 			if (!array_key_exists($req, $arguments) || $arguments[$req] === null) {
