@@ -120,7 +120,9 @@ function mcp_http_basic_credentials()
  */
 function mcp_http_urls()
 {
-	$issuer = rtrim(dol_buildpath('/mcp', 2), '/');
+	// Remove a default port (some hosts, e.g. OVH, make Dolibarr build "https://host:443/..."):
+	// the URLs must match exactly the one typed in the client.
+	$issuer = rtrim(preg_replace(array('#^(https://[^/:]+):443(?=/|$)#i', '#^(http://[^/:]+):80(?=/|$)#i'), '$1', dol_buildpath('/mcp', 2)), '/');
 	return array(
 		'issuer' => $issuer,
 		'oauth' => $issuer.'/oauth',

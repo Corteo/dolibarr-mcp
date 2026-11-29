@@ -50,6 +50,14 @@ Fonctionnement : le serveur répond 401 avec l'adresse de ses métadonnées (RFC
 
 Le site doit être en HTTPS et joignable depuis Internet. L'option « Adresses de retour OAuth autorisées » limite les applications qui peuvent s'enregistrer (ex. `https://claude.ai/`).
 
+Les clients MCP cherchent d'abord les métadonnées à la racine du domaine (`/.well-known/oauth-authorization-server/custom/mcp`), puis sous le module (`/custom/mcp/.well-known/openid-configuration`), qui suffit. Si un client exige la première forme, ajouter au `.htaccess` racine de Dolibarr :
+
+```apache
+RewriteEngine On
+RewriteRule ^\.well-known/(oauth-authorization-server|openid-configuration)/custom/mcp/?$ custom/mcp/oauth/metadata.php [L]
+RewriteRule ^\.well-known/oauth-protected-resource/custom/mcp/mcp\.php$ custom/mcp/oauth/resource.php [L]
+```
+
 En multi-société, OAuth fonctionne pour l'entité principale. Pour une autre entité, utiliser une clé et l'en-tête `DOLAPIENTITY`.
 
 ## Connexion d'un client MCP avec une clé

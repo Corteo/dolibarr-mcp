@@ -84,8 +84,8 @@ if (!McpOAuthUtil::redirectUriMatches($p['redirect_uri'], $client->redirect_uris
 	mcp_authorize_fail($langs->trans('McpOAuthBadRedirect'));
 }
 
-$redirectError = function ($error, $description) use ($p) {
-	header('Location: '.McpOAuthUtil::appendQuery($p['redirect_uri'], array('error' => $error, 'error_description' => $description, 'state' => $p['state'])));
+$redirectError = function ($error, $description) use ($p, $urls) {
+	header('Location: '.McpOAuthUtil::appendQuery($p['redirect_uri'], array('error' => $error, 'error_description' => $description, 'state' => $p['state'], 'iss' => $urls['issuer'])));
 	exit;
 };
 if ($p['response_type'] !== 'code') {
@@ -130,7 +130,7 @@ print '<div class="login_center center" style="max-width: 560px; margin: 50px au
 print '<div class="login_table_title center" style="margin-bottom: 20px;">'.dol_escape_htmltag(getDolGlobalString('MAIN_INFO_SOCIETE_NOM', 'Dolibarr')).'</div>';
 print '<div class="login_table" style="padding: 24px; text-align: left;">';
 print '<h2 style="margin-top: 0;">'.$langs->trans('McpOAuthTitle').'</h2>';
-print '<p>'.$langs->trans('McpOAuthQuestion', '<strong>'.dol_escape_htmltag($client->client_name).'</strong>', '<code>'.dol_escape_htmltag($host).'</code>').'</p>';
+print '<p>'.$langs->trans('McpOAuthQuestion', '<strong>'.dol_escape_htmltag($client->client_name).'</strong>', '<strong>'.dol_escape_htmltag($host).'</strong>').'</p>';
 print '<p>'.$langs->trans('McpOAuthAsUser', '<strong>'.dol_escape_htmltag($user->getFullName($langs)).' ('.dol_escape_htmltag($user->login).')</strong>').'</p>';
 print '<ul>';
 print '<li>'.$langs->trans('McpOAuthScopeRights').'</li>';

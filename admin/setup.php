@@ -124,7 +124,8 @@ if ($action == 'revokeoauth') {
  */
 
 $form = new Form($db);
-$endpoint = dol_buildpath('/mcp/mcp.php', 2);
+$mcpUrls = mcp_http_urls();
+$endpoint = $mcpUrls['resource'];
 
 llxHeader('', $langs->trans("McpSetup"), '', '', 0, 0, '', '', '', 'mod-mcp page-admin_setup');
 

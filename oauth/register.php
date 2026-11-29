@@ -29,10 +29,13 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $req = mcp_http_post_params();
+if (empty($req)) {
+	mcp_http_oauth_error(400, 'invalid_client_metadata', 'The body must be a JSON object with the client metadata');
+}
 
 $redirectUris = isset($req['redirect_uris']) ? $req['redirect_uris'] : null;
 if (!is_array($redirectUris) || empty($redirectUris) || count($redirectUris) > 10) {
-	mcp_http_oauth_error(400, 'invalid_redirect_uri', 'redirect_uris must be a non-empty array');
+	mcp_http_oauth_error(400, 'invalid_client_metadata', 'redirect_uris must be a non-empty array (at most 10)');
 }
 $allowed = array_filter(array_map('trim', explode(',', getDolGlobalString('MCP_OAUTH_ALLOWED_REDIRECTS'))));
 foreach ($redirectUris as $uri) {
