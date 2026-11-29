@@ -14,7 +14,7 @@
  */
 
 if (!defined('MCP_VERSION')) {
-	define('MCP_VERSION', '0.4.0');
+	define('MCP_VERSION', '0.5.0');
 }
 
 /**
@@ -37,6 +37,13 @@ function mcp_build_registry()
 	require_once __DIR__.'/../class/tools/ProduitChangerPrixTool.class.php';
 	require_once __DIR__.'/../class/tools/StockCorrigerTool.class.php';
 	require_once __DIR__.'/../class/tools/ProduitClasserTool.class.php';
+	require_once __DIR__.'/../class/tools/ProduitSupprimerTool.class.php';
+	require_once __DIR__.'/../class/tools/TiersRechercherTool.class.php';
+	require_once __DIR__.'/../class/tools/TiersLireTool.class.php';
+	require_once __DIR__.'/../class/tools/TiersCreerTool.class.php';
+	require_once __DIR__.'/../class/tools/TiersModifierTool.class.php';
+	require_once __DIR__.'/../class/tools/ContactCreerTool.class.php';
+	require_once __DIR__.'/../class/tools/ContactModifierTool.class.php';
 
 	$registry = new McpToolRegistry();
 	$registry->register(new DolibarrInfoTool())
@@ -49,7 +56,14 @@ function mcp_build_registry()
 		->register(new ProduitModifierTool())
 		->register(new ProduitChangerPrixTool())
 		->register(new StockCorrigerTool())
-		->register(new ProduitClasserTool());
+		->register(new ProduitClasserTool())
+		->register(new ProduitSupprimerTool())
+		->register(new TiersRechercherTool())
+		->register(new TiersLireTool())
+		->register(new TiersCreerTool())
+		->register(new TiersModifierTool())
+		->register(new ContactCreerTool())
+		->register(new ContactModifierTool());
 
 	return $registry;
 }
