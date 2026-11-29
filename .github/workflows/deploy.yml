@@ -1,0 +1,91 @@
+name: Deploy
+
+# Copies the module to htdocs/custom/mcp on the online Dolibarr by FTP.
+# Repository secrets (Settings > Secrets and variables > Actions):
+#   FTP_SERVER, FTP_USERNAME, FTP_PASSWORD  required
+#   FTP_PATH (or DEPLOY_PATH)               required, remote htdocs/custom folder or the module folder, e.g. /www/dolibarr/htdocs/custom/mcp/
+#   FTP_PORT                                optional, default 21
+#   FTP_PROTOCOL                            optional: ftps (default) or ftp
+#   DOLIBARR_URL                            optional, e.g. https://erp.example.com, for the check after deployment
+
+on:
+  push:
+    branches: [main, claude/project-thread-crzglt]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check secrets
+        id: cfg
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_PATH: ${{ secrets.FTP_PATH }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          FTP_PORT: ${{ secrets.FTP_PORT }}
+          FTP_PROTOCOL: ${{ secrets.FTP_PROTOCOL }}
+        run: |
+          missing=""
+          [ -z "$FTP_SERVER" ] && missing="$missing FTP_SERVER"
+          [ -z "$FTP_USERNAME" ] && missing="$missing FTP_USERNAME"
+          [ -z "$FTP_PASSWORD" ] && missing="$missing FTP_PASSWORD"
+          path="${FTP_PATH:-$DEPLOY_PATH}"
+          [ -z "$path" ] && missing="$missing FTP_PATH"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing"
+            exit 1
+          fi
+          case "$path" in */) ;; *) path="$path/";; esac
+          # Accept the path of htdocs/custom as well as the module folder itself.
+          case "$path" in */mcp/) ;; *) path="${path}mcp/";; esac
+          echo "path=$path" >> "$GITHUB_OUTPUT"
+          echo "port=${FTP_PORT:-21}" >> "$GITHUB_OUTPUT"
+          echo "protocol=${FTP_PROTOCOL:-ftps}" >> "$GITHUB_OUTPUT"
+          echo "Deploying to $path with ${FTP_PROTOCOL:-ftps} on port ${FTP_PORT:-21}"
+
+      - name: Upload by FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          port: ${{ steps.cfg.outputs.port }}
+          protocol: ${{ steps.cfg.outputs.protocol }}
+          server-dir: ${{ steps.cfg.outputs.path }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            tests/**
+            vendor/**
+            composer.json
+            composer.lock
+            phpunit.xml.dist
+            .phpunit.result.cache
+
+      - name: Check the endpoint
+        env:
+          DOLIBARR_URL: ${{ secrets.DOLIBARR_URL }}
+        run: |
+          if [ -z "$DOLIBARR_URL" ]; then
+            echo "DOLIBARR_URL is not set: skipping the check."
+            exit 0
+          fi
+          url="${DOLIBARR_URL%/}/custom/mcp/mcp.php"
+          code=$(curl -s -o body.txt -w '%{http_code}' -X POST "$url" -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"ping"}')
+          echo "POST $url -> HTTP $code"
+          head -c 300 body.txt; echo
+          case "$code" in
+            401) echo "OK: the module answers and asks for a key." ;;
+            404) echo "::warning::HTTP 404: files are deployed but the module is not enabled in Dolibarr yet, or the URL is wrong." ;;
+            *) echo "::warning::Unexpected HTTP $code" ;;
+          esac
