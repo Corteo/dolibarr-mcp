@@ -73,7 +73,10 @@ class DevisCloturerTool extends McpTool
 		$p = McpProposalHelper::fetchProposal($context, $arguments);
 		$status = (int) $p->status;
 		if (!($status === Propal::STATUS_VALIDATED || (getDolGlobalString('PROPAL_SKIP_ACCEPT_REFUSE') && $status === Propal::STATUS_DRAFT))) {
-			throw new McpToolException('Proposal '.$p->ref.' is '.McpProposalHelper::statusCode($status).': only a validated proposal can be closed. Validate it first with devis_valider.');
+			if ($status === Propal::STATUS_DRAFT) {
+				throw new McpToolException('Proposal '.$p->ref.' is a draft: validate it first with devis_valider, then record the customer answer.');
+			}
+			throw new McpToolException('Proposal '.$p->ref.' is already '.McpProposalHelper::statusCode($status).': only a validated proposal waiting for an answer can be closed.');
 		}
 		$newStatus = $arguments['outcome'] === 'signed' ? Propal::STATUS_SIGNED : Propal::STATUS_NOTSIGNED;
 		$note = isset($arguments['note']) ? trim($arguments['note']) : '';

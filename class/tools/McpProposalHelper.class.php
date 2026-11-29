@@ -150,7 +150,8 @@ class McpProposalHelper
 	{
 		$p = self::fetchProposal($context, $arguments);
 		if ((int) $p->status !== 0) {
-			throw new McpToolException('Proposal '.$p->ref.' is '.self::statusCode($p->status).': only a draft can be changed. In Dolibarr, use "Modify" on the proposal card to put it back to draft.');
+			$hint = ((int) $p->status === 1) ? ' In Dolibarr, use "Modify" on the proposal card to put it back to draft.' : '';
+			throw new McpToolException('Proposal '.$p->ref.' is already '.self::statusCode($p->status).': only a draft can be changed.'.$hint);
 		}
 		return $p;
 	}
@@ -235,7 +236,14 @@ class McpProposalHelper
 		$idField = $table === 'c_paiement' ? 'id' : 'rowid';
 		$resql = $db->query("SELECT code, libelle FROM ".$db->prefix().$table." WHERE ".$idField." = ".((int) $id));
 		$obj = $resql ? $db->fetch_object($resql) : null;
-		return $obj ? array('code' => $obj->code, 'label' => $obj->libelle) : null;
+		if (!$obj) {
+			return null;
+		}
+		global $langs;
+		$langs->load('bills');
+		$key = ($table === 'c_paiement' ? 'PaymentType' : 'PaymentConditionShort').$obj->code;
+		$label = $langs->transnoentitiesnoconv($key);
+		return array('code' => $obj->code, 'label' => ($label !== $key ? $label : $obj->libelle));
 	}
 
 	/**
