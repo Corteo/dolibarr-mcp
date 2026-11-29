@@ -111,6 +111,13 @@ class CommandeCreerTool extends McpTool
 				throw new McpToolException('Proposal '.$propal->ref.' is '.str_replace('_', ' ', McpProposalHelper::statusCode($propal->status)).': only a signed proposal can be turned into an order. Use devis_cloturer with outcome signed first.');
 			}
 			$soc = $propal->thirdparty;
+			$existing = array();
+			$sql = "SELECT c.ref FROM ".$db->prefix()."element_element as ee INNER JOIN ".$db->prefix()."commande as c ON c.rowid = ee.fk_target";
+			$sql .= " WHERE ee.sourcetype = 'propal' AND ee.targettype = 'commande' AND ee.fk_source = ".((int) $propal->id)." AND c.fk_statut <> -1";
+			$resql = $db->query($sql);
+			while ($resql && ($obj = $db->fetch_object($resql))) {
+				$existing[] = $obj->ref;
+			}
 		} else {
 			$soc = McpThirdpartyHelper::fetchThirdparty($context, $arguments, 'thirdparty_');
 			if (!in_array((int) $soc->client, array(1, 2, 3), true)) {
@@ -202,6 +209,9 @@ class CommandeCreerTool extends McpTool
 		$o->fetch_thirdparty();
 		$result = McpOrderHelper::describe($context, $o);
 		$result['created'] = true;
+		if (!empty($existing)) {
+			$warnings[] = 'Proposal '.$propal->ref.' already had an order: '.implode(', ', $existing).'. Check this one is not a duplicate.';
+		}
 		if ($warnings) {
 			$result['warnings'] = $warnings;
 		}
