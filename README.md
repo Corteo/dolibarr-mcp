@@ -2,7 +2,7 @@
 
 Module Dolibarr qui expose un serveur **MCP** (Model Context Protocol). Un assistant IA comme Claude peut ainsi lire et modifier les données de Dolibarr avec les droits d'un utilisateur Dolibarr.
 
-> Statut : phases 1 à 4. Le serveur lit et modifie les produits, les prix, les stocks et les catégories, et se connecte à claude.ai par OAuth.
+> Statut : phases 1 à 4, phase 5 en cours (tiers et contacts). Le serveur lit et modifie les produits, les prix, les stocks, les catégories, les tiers et les contacts, et se connecte à claude.ai par OAuth.
 
 ## Outils
 
@@ -19,8 +19,15 @@ Module Dolibarr qui expose un serveur **MCP** (Model Context Protocol). Un assis
 | `produit_changer_prix` ✏️ | Change le prix de vente (HT ou TTC), la TVA, le prix minimum, ou un niveau de prix ; historisé par Dolibarr | Créer les produits ou services |
 | `stock_corriger` ✏️ | Correction de stock dans un entrepôt : quantité à ajouter/retirer ou quantité comptée, lots, prix unitaire | Créer des mouvements de stock |
 | `produit_classer` ✏️ | Ajoute ou retire des catégories sans toucher aux autres | Créer les produits + lire les catégories |
+| `produit_supprimer` ✏️ | Supprime un produit non utilisé (la réf. est redemandée en confirmation) ; sinon propose de le retirer de la vente | Supprimer les produits ou services |
+| `tiers_rechercher` | Recherche clients, prospects, fournisseurs par nom, code, email, ville, SIREN… ; filtre par rôle et statut | Lire les tiers |
+| `tiers_lire` | Fiche du tiers : coordonnées, codes, identifiants, commerciaux, catégories et contacts | Lire les tiers (+ contacts) |
+| `tiers_creer` ✏️ | Crée un client, prospect ou fournisseur ; codes générés par la numérotation Dolibarr | Créer les tiers |
+| `tiers_modifier` ✏️ | Modifie les champs donnés, ferme ou rouvre le tiers ; avant/après | Créer les tiers |
+| `contact_creer` ✏️ | Crée un contact, rattaché à un tiers ou non | Créer les contacts |
+| `contact_modifier` ✏️ | Modifie un contact, le désactive ou le réactive ; avant/après | Créer les contacts |
 
-Un outil n'apparaît que si l'utilisateur a le droit correspondant et que le module Dolibarr est activé. Les outils ✏️ modifient les données : ils sont masqués et refusés en mode lecture seule, et ils passent par les fonctions de Dolibarr (contrôles, déclencheurs, historique des prix, mouvements de stock), comme une saisie à l'écran.
+Un outil n'apparaît que si l'utilisateur a le droit correspondant et que le module Dolibarr est activé. Les outils ✏️ modifient les données : ils sont masqués et refusés en mode lecture seule, et ils passent par les fonctions de Dolibarr (contrôles, déclencheurs, historique des prix, mouvements de stock), comme une saisie à l'écran. Comme dans Dolibarr, un utilisateur sans le droit de voir tous les tiers ne voit que ceux dont il est commercial.
 
 ## Compatibilité
 

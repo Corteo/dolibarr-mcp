@@ -67,7 +67,8 @@ class ToolDefinitionsTest extends TestCase
 
 	public function testWriteToolsAreFlagged()
 	{
-		$write = array('produit_creer', 'produit_modifier', 'produit_changer_prix', 'stock_corriger', 'produit_classer');
+		$write = array('produit_creer', 'produit_modifier', 'produit_changer_prix', 'stock_corriger', 'produit_classer',
+			'produit_supprimer', 'tiers_creer', 'tiers_modifier', 'contact_creer', 'contact_modifier');
 		foreach ($this->tools() as $tool) {
 			$def = $tool->definition();
 			$isWrite = in_array($def['name'], $write, true);
