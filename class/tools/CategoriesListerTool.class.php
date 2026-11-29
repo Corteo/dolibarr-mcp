@@ -41,7 +41,7 @@ class CategoriesListerTool extends McpTool
 	 */
 	public function description()
 	{
-		return 'Lists the product categories (tags) with their id, label, full path in the tree, parent and number of products. '
+		return 'Lists the product categories (tags) with their id, label, full path in the tree, parent and number of products directly in each. '
 			.'Use the id with produits_rechercher to filter products by category.';
 	}
 
@@ -93,11 +93,11 @@ class CategoriesListerTool extends McpTool
 			throw new RuntimeException($cat->error);
 		}
 
-		$query = isset($arguments['query']) ? mb_strtolower(trim($arguments['query'])) : '';
+		$query = isset($arguments['query']) ? McpProductHelper::fold(trim($arguments['query'])) : '';
 		$items = array();
 		foreach ($tree as $c) {
 			$path = isset($c['fulllabel']) ? dol_string_nohtmltag($c['fulllabel'], 1) : $c['label'];
-			if ($query !== '' && mb_strpos(mb_strtolower($path), $query) === false) {
+			if ($query !== '' && mb_strpos(McpProductHelper::fold($path), $query) === false) {
 				continue;
 			}
 			$items[] = array(

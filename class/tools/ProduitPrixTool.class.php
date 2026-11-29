@@ -183,7 +183,7 @@ class ProduitPrixTool extends McpTool
 		if ($includeSupplier && isModEnabled('fournisseur') && ($context->hasRight('fournisseur', 'lire') || $context->hasRight('supplier_order', 'lire'))) {
 			require_once DOL_DOCUMENT_ROOT.'/fourn/class/fournisseur.product.class.php';
 			$pf = new ProductFournisseur($db);
-			$list = $pf->list_product_fournisseur_price($p->id, 's.nom', 'ASC', 50);
+			$list = $pf->list_product_fournisseur_price($p->id, 's.nom,pfp.quantity', 'ASC,ASC', 50);
 			$data['supplier_prices'] = array();
 			if (is_array($list)) {
 				foreach ($list as $sp) {

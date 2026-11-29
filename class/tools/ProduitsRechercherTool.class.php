@@ -57,6 +57,7 @@ class ProduitsRechercherTool extends McpTool
 				'query' => array('type' => 'string', 'description' => 'Words to find in ref, label or barcode. Several words must all match. Empty: all products.'),
 				'type' => array('type' => 'string', 'enum' => array('all', 'product', 'service'), 'description' => 'Default all.'),
 				'category_id' => array('type' => 'integer', 'minimum' => 1, 'description' => 'Only products in this category (see categories_lister).'),
+				'include_subcategories' => array('type' => 'boolean', 'description' => 'With category_id: also products of its sub-categories. Default true.'),
 				'on_sale' => array('type' => 'boolean', 'description' => 'true: only products on sale; false: only products not on sale.'),
 				'on_purchase' => array('type' => 'boolean', 'description' => 'true: only products on purchase; false: only products not on purchase.'),
 				'below_stock_alert' => array('type' => 'boolean', 'description' => 'true: only products whose stock is below their alert threshold.'),
@@ -99,6 +100,12 @@ class ProduitsRechercherTool extends McpTool
 		}
 
 		$withStock = isModEnabled('stock') && $context->hasRight('stock', 'lire');
+		if (isset($arguments['sort']) && $arguments['sort'] === 'stock' && !$withStock) {
+			throw new McpToolException('sort=stock needs the Stocks module and the permission to read stocks.');
+		}
+		if (!empty($arguments['category_id']) && !(isModEnabled('categorie') && $context->hasRight('categorie', 'lire'))) {
+			throw new McpToolException('category_id needs the Categories module and the permission to read categories.');
+		}
 		if (!empty($arguments['below_stock_alert']) && !$withStock) {
 			throw new McpToolException('below_stock_alert needs the Stocks module and the permission to read stocks.');
 		}
@@ -110,7 +117,12 @@ class ProduitsRechercherTool extends McpTool
 		$where = " WHERE p.entity IN (".getEntity('product').")";
 		$where .= " AND p.fk_product_type IN (".$db->sanitize(implode(',', array_map('intval', $types))).")";
 		if (!empty($arguments['category_id'])) {
-			$where .= " AND EXISTS (SELECT 1 FROM ".$db->prefix()."categorie_product as cp WHERE cp.fk_product = p.rowid AND cp.fk_categorie = ".((int) $arguments['category_id']).")";
+			$categoryIds = array((int) $arguments['category_id']);
+			if (!isset($arguments['include_subcategories']) || $arguments['include_subcategories']) {
+				$categoryIds = McpProductHelper::categoryWithDescendants($db, (int) $arguments['category_id']);
+			}
+			$where .= " AND EXISTS (SELECT 1 FROM ".$db->prefix()."categorie_product as cp WHERE cp.fk_product = p.rowid";
+			$where .= " AND cp.fk_categorie IN (".$db->sanitize(implode(',', $categoryIds))."))";
 		}
 		if (isset($arguments['on_sale'])) {
 			$where .= " AND p.tosell = ".($arguments['on_sale'] ? 1 : 0);

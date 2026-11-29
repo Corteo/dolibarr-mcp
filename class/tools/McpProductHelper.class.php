@@ -75,9 +75,12 @@ class McpProductHelper
 		}
 
 		$product = new Product($context->db);
-		$result = $product->fetch($id, $ref, '', $barcode);
+		$result = $product->fetch($id, $id > 0 ? '' : $ref, '', ($id > 0 || $ref !== '') ? '' : $barcode);
 		if ($result <= 0) {
 			throw new McpToolException('Product not found ('.self::describeIdentifier($id, $ref, $barcode).'). Use produits_rechercher to find it.');
+		}
+		if (($ref !== '' && $product->ref !== $ref) || ($barcode !== '' && $product->barcode !== $barcode)) {
+			throw new McpToolException('The id, ref and barcode given do not designate the same product (id '.$product->id.' is '.$product->ref.'). Give only one of them.');
 		}
 		if (!in_array((int) $product->entity, array_map('intval', explode(',', getEntity('product'))), true)) {
 			throw new McpToolException('Product not found ('.self::describeIdentifier($id, $ref, $barcode).').');
@@ -103,6 +106,46 @@ class McpProductHelper
 			return 'ref '.$ref;
 		}
 		return 'barcode '.$barcode;
+	}
+
+	/**
+	 * A product category and all its descendants.
+	 *
+	 * @param  DoliDB $db         Database handler
+	 * @param  int    $categoryId Root category
+	 * @return int[]
+	 */
+	public static function categoryWithDescendants($db, $categoryId)
+	{
+		$ids = array($categoryId);
+		$frontier = array($categoryId);
+		for ($depth = 0; $depth < 20 && !empty($frontier); $depth++) {
+			$sql = "SELECT rowid FROM ".$db->prefix()."categorie WHERE type = 0 AND fk_parent IN (".$db->sanitize(implode(',', $frontier)).")";
+			$sql .= " AND entity IN (".getEntity('category').")";
+			$resql = $db->query($sql);
+			if (!$resql) {
+				break;
+			}
+			$frontier = array();
+			while ($obj = $db->fetch_object($resql)) {
+				if (!in_array((int) $obj->rowid, $ids, true)) {
+					$ids[] = (int) $obj->rowid;
+					$frontier[] = (int) $obj->rowid;
+				}
+			}
+		}
+		return $ids;
+	}
+
+	/**
+	 * Lowercase text without accents, to compare search words.
+	 *
+	 * @param  string $text Text
+	 * @return string
+	 */
+	public static function fold($text)
+	{
+		return mb_strtolower(dol_string_unaccent((string) $text));
 	}
 
 	/**
