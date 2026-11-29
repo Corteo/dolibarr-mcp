@@ -14,7 +14,7 @@
  */
 
 if (!defined('MCP_VERSION')) {
-	define('MCP_VERSION', '0.5.0');
+	define('MCP_VERSION', '0.6.0');
 }
 
 /**
@@ -44,6 +44,13 @@ function mcp_build_registry()
 	require_once __DIR__.'/../class/tools/TiersModifierTool.class.php';
 	require_once __DIR__.'/../class/tools/ContactCreerTool.class.php';
 	require_once __DIR__.'/../class/tools/ContactModifierTool.class.php';
+	require_once __DIR__.'/../class/tools/DevisRechercherTool.class.php';
+	require_once __DIR__.'/../class/tools/DevisLireTool.class.php';
+	require_once __DIR__.'/../class/tools/DevisCreerTool.class.php';
+	require_once __DIR__.'/../class/tools/DevisAjouterLignesTool.class.php';
+	require_once __DIR__.'/../class/tools/DevisSupprimerLigneTool.class.php';
+	require_once __DIR__.'/../class/tools/DevisValiderTool.class.php';
+	require_once __DIR__.'/../class/tools/DevisCloturerTool.class.php';
 
 	$registry = new McpToolRegistry();
 	$registry->register(new DolibarrInfoTool())
@@ -63,7 +70,14 @@ function mcp_build_registry()
 		->register(new TiersCreerTool())
 		->register(new TiersModifierTool())
 		->register(new ContactCreerTool())
-		->register(new ContactModifierTool());
+		->register(new ContactModifierTool())
+		->register(new DevisRechercherTool())
+		->register(new DevisLireTool())
+		->register(new DevisCreerTool())
+		->register(new DevisAjouterLignesTool())
+		->register(new DevisSupprimerLigneTool())
+		->register(new DevisValiderTool())
+		->register(new DevisCloturerTool());
 
 	return $registry;
 }
