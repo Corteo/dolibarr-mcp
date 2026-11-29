@@ -64,4 +64,28 @@ class ToolDefinitionsTest extends TestCase
 		sort($files);
 		$this->assertSame($files, $registered);
 	}
+
+	public function testWriteToolsAreFlagged()
+	{
+		$write = array('produit_creer', 'produit_modifier', 'produit_changer_prix', 'stock_corriger', 'produit_classer');
+		foreach ($this->tools() as $tool) {
+			$def = $tool->definition();
+			$isWrite = in_array($def['name'], $write, true);
+			$this->assertSame($isWrite, $tool->isWrite(), $def['name']);
+			$this->assertSame(!$isWrite, $def['annotations']['readOnlyHint'], $def['name']);
+			if ($isWrite) {
+				$this->assertStringContainsString('confirm', $def['description'], $def['name'].' must tell the model to ask for confirmation');
+			}
+		}
+	}
+
+	public function testRequiredPropertiesExist()
+	{
+		foreach ($this->tools() as $tool) {
+			$schema = $tool->inputSchema();
+			foreach (isset($schema['required']) ? $schema['required'] : array() as $req) {
+				$this->assertArrayHasKey($req, (array) $schema['properties'], $tool->name().' requires an unknown property '.$req);
+			}
+		}
+	}
 }
