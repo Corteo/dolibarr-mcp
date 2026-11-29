@@ -2,7 +2,7 @@
 
 Module Dolibarr qui expose un serveur **MCP** (Model Context Protocol). Un assistant IA comme Claude peut ainsi lire et modifier les données de Dolibarr avec les droits d'un utilisateur Dolibarr.
 
-> Statut : phase 2. Le serveur lit les produits, les prix, les stocks et les catégories. L'écriture arrive en phase 3.
+> Statut : phase 4. Le serveur lit les produits, les prix, les stocks et les catégories, et se connecte à claude.ai par OAuth. L'écriture arrive en phase 3.
 
 ## Outils
 
@@ -34,7 +34,35 @@ Un outil n'apparaît que si l'utilisateur de la clé a le droit correspondant et
 
 Le module s'installe en **lecture seule**. Ce mode se désactive dans sa page de configuration.
 
-## Connexion d'un client MCP
+**Mise à jour depuis la 0.2** : désactiver puis réactiver le module pour créer les tables OAuth (les clés existantes sont conservées).
+
+## Connecteur claude.ai (OAuth)
+
+claude.ai ne permet pas de saisir une clé : il se connecte par OAuth 2.1, intégré au module.
+
+1. Dans claude.ai : **Paramètres > Connecteurs > Ajouter un connecteur personnalisé**.
+2. Coller l'adresse `https://votre-dolibarr/custom/mcp/mcp.php`, sans rien d'autre.
+3. claude.ai ouvre Dolibarr : se connecter, puis cliquer **Autoriser**.
+
+L'assistant agit alors avec les droits de cet utilisateur. Les connexions actives se voient et se révoquent dans la configuration du module.
+
+Fonctionnement : le serveur répond 401 avec l'adresse de ses métadonnées (RFC 9728). Le client découvre le serveur d'autorisation par `custom/mcp/.well-known/openid-configuration` (réécrit vers `oauth/metadata.php` par le `.htaccess`, il faut donc `mod_rewrite`), s'enregistre (RFC 7591), puis suit le flux « authorization code » avec PKCE S256. Jetons d'accès valables 1 h, jetons de rafraîchissement 30 jours avec rotation. Seuls des hachages sont stockés.
+
+Le site doit être en HTTPS et joignable depuis Internet. L'option « Adresses de retour OAuth autorisées » limite les applications qui peuvent s'enregistrer (ex. `https://claude.ai/`).
+
+Les clients MCP cherchent d'abord les métadonnées à la racine du domaine (`/.well-known/oauth-authorization-server/custom/mcp`, RFC 8414). Quand Dolibarr est servi à la racine du domaine, le module écrit lui-même ces règles dans `htdocs/.well-known/.htaccess`, entre les lignes `# BEGIN Dolibarr MCP` et `# END Dolibarr MCP` (les autres règles du fichier sont conservées). Pour l'en empêcher, créer la constante `MCP_NO_ROOT_WELLKNOWN` à 1 et ajouter soi-même les règles :
+
+```apache
+RewriteEngine On
+RewriteRule ^(oauth-authorization-server|openid-configuration)(/custom/mcp)?/?$ /custom/mcp/oauth/metadata.php [L]
+RewriteRule ^oauth-protected-resource(/custom/mcp(/mcp\.php)?)?/?$ /custom/mcp/oauth/resource.php [L]
+```
+
+Mise à jour : après un remplacement des fichiers (déploiement FTP, `git pull`), le module crée tout seul, à la première requête, les tables ajoutées par la nouvelle version. Il n'est plus nécessaire de le désactiver puis de le réactiver.
+
+En multi-société, OAuth fonctionne pour l'entité principale. Pour une autre entité, utiliser une clé et l'en-tête `DOLAPIENTITY`.
+
+## Connexion d'un client MCP avec une clé
 
 - Adresse : `https://votre-dolibarr/custom/mcp/mcp.php` (affichée dans la page de configuration)
 - Transport : Streamable HTTP
@@ -66,6 +94,7 @@ Certaines configurations Apache en FastCGI (dont MAMP) ne transmettent pas `Auth
 
 - Chaque clé est liée à un utilisateur Dolibarr et n'a que ses droits. Les outils non autorisés n'apparaissent pas.
 - Seul un hachage SHA-256 de la clé est stocké. Les clés sont révocables.
+- OAuth : l'utilisateur s'identifie dans Dolibarr et autorise chaque application. PKCE obligatoire, codes à usage unique (5 min), rotation des jetons de rafraîchissement, et révocation de toute la famille de jetons en cas de réutilisation.
 - Le mode lecture seule masque et refuse tous les outils d'écriture.
 - Liste d'origines autorisées facultative (protection contre le DNS rebinding).
 
@@ -81,7 +110,9 @@ Structure :
 | Chemin | Rôle |
 | --- | --- |
 | `core/modules/modMcp.class.php` | Descripteur du module |
-| `mcp.php` | Endpoint HTTP : authentification, puis protocole |
+| `mcp.php` | Endpoint HTTP : authentification (clé ou jeton OAuth), puis protocole |
+| `oauth/` | Serveur OAuth : métadonnées, enregistrement, autorisation, jetons, révocation |
+| `class/McpOAuth*.class.php` | Codes, jetons et clients OAuth |
 | `class/McpServer.class.php` | Protocole JSON-RPC / MCP, indépendant de Dolibarr |
 | `class/McpTool.class.php` | Classe de base des outils |
 | `class/tools/` | Les outils |
