@@ -2,7 +2,20 @@
 
 Module Dolibarr qui expose un serveur **MCP** (Model Context Protocol). Un assistant IA comme Claude peut ainsi lire et modifier les données de Dolibarr avec les droits d'un utilisateur Dolibarr.
 
-> Statut : phase 1 (socle). Le serveur répond au protocole MCP et propose l'outil `dolibarr_info`. Les outils produits arrivent en phase 2 (lecture) et 3 (écriture).
+> Statut : phase 2. Le serveur lit les produits, les prix, les stocks et les catégories. L'écriture arrive en phase 3.
+
+## Outils
+
+| Outil | Ce qu'il fait | Droit Dolibarr |
+| --- | --- | --- |
+| `dolibarr_info` | Version, société, utilisateur connecté et ses droits, modules activés, mode lecture seule | aucun |
+| `produits_rechercher` | Recherche par mots (réf., libellé, code-barres), type, catégorie, en vente/achat, sous le seuil d'alerte ; pagination | Lire les produits ou services |
+| `produit_lire` | Fiche complète : prix, TVA, coût, poids, résumé du stock, catégories, champs complémentaires, lien vers la fiche | Lire les produits ou services |
+| `produit_prix` | Prix de base, par segment, par quantité, par client, prix appliqué à un client, prix fournisseurs | Lire les produits (+ tiers, fournisseurs selon les cas) |
+| `stock_lire` | Stock d'un produit par entrepôt (et lots), contenu d'un entrepôt, ou liste des entrepôts | Lire les stocks |
+| `categories_lister` | Arbre des catégories produits avec le nombre de produits | Lire les catégories |
+
+Un outil n'apparaît que si l'utilisateur de la clé a le droit correspondant et que le module Dolibarr est activé.
 
 ## Compatibilité
 

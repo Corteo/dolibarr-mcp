@@ -14,7 +14,7 @@
  */
 
 if (!defined('MCP_VERSION')) {
-	define('MCP_VERSION', '0.1.0');
+	define('MCP_VERSION', '0.2.0');
 }
 
 /**
@@ -27,9 +27,19 @@ function mcp_build_registry()
 {
 	require_once __DIR__.'/../class/McpToolRegistry.class.php';
 	require_once __DIR__.'/../class/tools/DolibarrInfoTool.class.php';
+	require_once __DIR__.'/../class/tools/ProduitsRechercherTool.class.php';
+	require_once __DIR__.'/../class/tools/ProduitLireTool.class.php';
+	require_once __DIR__.'/../class/tools/ProduitPrixTool.class.php';
+	require_once __DIR__.'/../class/tools/StockLireTool.class.php';
+	require_once __DIR__.'/../class/tools/CategoriesListerTool.class.php';
 
 	$registry = new McpToolRegistry();
-	$registry->register(new DolibarrInfoTool());
+	$registry->register(new DolibarrInfoTool())
+		->register(new ProduitsRechercherTool())
+		->register(new ProduitLireTool())
+		->register(new ProduitPrixTool())
+		->register(new StockLireTool())
+		->register(new CategoriesListerTool());
 
 	return $registry;
 }

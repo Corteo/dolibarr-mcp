@@ -41,7 +41,7 @@ class modMcp extends DolibarrModules
 		$this->descriptionlong = "McpModuleDescriptionLong";
 		$this->editor_name = 'Corteo';
 		$this->editor_url = 'https://github.com/Corteo/dolibarr-mcp';
-		$this->version = '0.1.0';
+		$this->version = '0.2.0';
 		$this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
 		$this->picto = 'technic';
 
