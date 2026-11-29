@@ -14,7 +14,7 @@
  */
 
 if (!defined('MCP_VERSION')) {
-	define('MCP_VERSION', '0.6.0');
+	define('MCP_VERSION', '0.7.0');
 }
 
 /**
@@ -51,6 +51,12 @@ function mcp_build_registry()
 	require_once __DIR__.'/../class/tools/DevisSupprimerLigneTool.class.php';
 	require_once __DIR__.'/../class/tools/DevisValiderTool.class.php';
 	require_once __DIR__.'/../class/tools/DevisCloturerTool.class.php';
+	require_once __DIR__.'/../class/tools/CommandesRechercherTool.class.php';
+	require_once __DIR__.'/../class/tools/CommandeLireTool.class.php';
+	require_once __DIR__.'/../class/tools/CommandeCreerTool.class.php';
+	require_once __DIR__.'/../class/tools/CommandeAjouterLignesTool.class.php';
+	require_once __DIR__.'/../class/tools/CommandeSupprimerLigneTool.class.php';
+	require_once __DIR__.'/../class/tools/CommandeValiderTool.class.php';
 
 	$registry = new McpToolRegistry();
 	$registry->register(new DolibarrInfoTool())
@@ -77,7 +83,13 @@ function mcp_build_registry()
 		->register(new DevisAjouterLignesTool())
 		->register(new DevisSupprimerLigneTool())
 		->register(new DevisValiderTool())
-		->register(new DevisCloturerTool());
+		->register(new DevisCloturerTool())
+		->register(new CommandesRechercherTool())
+		->register(new CommandeLireTool())
+		->register(new CommandeCreerTool())
+		->register(new CommandeAjouterLignesTool())
+		->register(new CommandeSupprimerLigneTool())
+		->register(new CommandeValiderTool());
 
 	return $registry;
 }
