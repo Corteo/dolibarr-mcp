@@ -2,7 +2,7 @@
 
 Module Dolibarr qui expose un serveur **MCP** (Model Context Protocol). Un assistant IA comme Claude peut ainsi lire et modifier les données de Dolibarr avec les droits d'un utilisateur Dolibarr.
 
-> Statut : phases 1 à 4, phase 5 en cours (tiers, contacts, devis et commandes faits ; factures à venir). Le serveur lit et modifie les produits, les prix, les stocks, les catégories, les tiers, les contacts, les devis et les commandes, et se connecte à claude.ai par OAuth.
+> Statut : phases 1 à 4, phase 5 en cours (tiers, contacts, devis, commandes et factures faits ; reste le paquet zip et DoliStore). Le serveur lit et modifie les produits, les prix, les stocks, les catégories, les tiers, les contacts, les devis, les commandes et les factures clients (avec les paiements), et se connecte à claude.ai par OAuth.
 
 ## Outils
 
@@ -39,8 +39,15 @@ Module Dolibarr qui expose un serveur **MCP** (Model Context Protocol). Un assis
 | `commande_ajouter_lignes` ✏️ | Ajoute des lignes à un brouillon (toutes ou aucune) | Créer les commandes |
 | `commande_supprimer_ligne` ✏️ | Retire une ligne d'un brouillon | Créer les commandes |
 | `commande_valider` ✏️ | Valide un brouillon : réf. définitive, sortie de stock si Dolibarr est réglé ainsi, PDF | Valider les commandes |
+| `factures_rechercher` | Recherche les factures clients par réf., réf. client ou tiers ; filtre par tiers, statut (brouillon, impayée, payée, abandonnée), type, en retard et dates | Lire les factures + lire les tiers |
+| `facture_lire` | Facture complète : tiers, dates, échéance, statut, payé et reste à payer, paiements, commande ou devis d'origine, totaux, notes et lignes | Lire les factures + lire les tiers |
+| `facture_creer` ✏️ | Crée une facture brouillon depuis une commande validée ou un devis signé (lignes copiées et documents liés), ou pour un tiers avec ses lignes | Créer les factures (+ lire la commande ou le devis) |
+| `facture_ajouter_lignes` ✏️ | Ajoute des lignes à un brouillon (toutes ou aucune) | Créer les factures |
+| `facture_supprimer_ligne` ✏️ | Retire une ligne d'un brouillon | Créer les factures |
+| `facture_valider` ✏️ | Valide un brouillon : numéro définitif, échéance, sortie de stock si Dolibarr est réglé ainsi, PDF | Valider les factures |
+| `facture_enregistrer_paiement` ✏️ | Enregistre un règlement client (montant, date, mode, compte bancaire, référence) ; classe payée quand tout est réglé | Saisir les règlements |
 
-Un outil n'apparaît que si l'utilisateur a le droit correspondant et que le module Dolibarr est activé. Les outils ✏️ modifient les données : ils sont masqués et refusés en mode lecture seule, et ils passent par les fonctions de Dolibarr (contrôles, déclencheurs, historique des prix, mouvements de stock), comme une saisie à l'écran. Comme dans Dolibarr, un utilisateur sans le droit de voir tous les tiers ne voit que ceux dont il est commercial, et seulement leurs devis et commandes. Les prix minimum des produits sont respectés sur les lignes de devis et de commande, sauf pour qui a le droit de les ignorer.
+Un outil n'apparaît que si l'utilisateur a le droit correspondant et que le module Dolibarr est activé. Les outils ✏️ modifient les données : ils sont masqués et refusés en mode lecture seule, et ils passent par les fonctions de Dolibarr (contrôles, déclencheurs, historique des prix, mouvements de stock), comme une saisie à l'écran. Comme dans Dolibarr, un utilisateur sans le droit de voir tous les tiers ne voit que ceux dont il est commercial, et seulement leurs devis, commandes et factures. Les prix minimum des produits sont respectés sur les lignes de devis, de commande et de facture, sauf pour qui a le droit de les ignorer.
 
 ## Compatibilité
 

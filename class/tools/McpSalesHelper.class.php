@@ -115,12 +115,12 @@ class McpSalesHelper
 	}
 
 	/**
-	 * Add lines to a draft proposal or order, the way the Dolibarr cards do.
+	 * Add lines to a draft proposal, order or invoice, the way the Dolibarr cards do.
 	 *
 	 * Runs inside the caller's transaction; throws on the first refused line.
 	 *
 	 * @param  McpContext $context Caller context
-	 * @param  Propal|Commande $doc Draft proposal or order, with thirdparty loaded
+	 * @param  Propal|Commande $doc Draft proposal, order or invoice, with thirdparty loaded
 	 * @param  array      $lines   Lines as described by lineSchema()
 	 * @return string[]            Warnings
 	 * @throws McpToolException
@@ -212,7 +212,9 @@ class McpSalesHelper
 			$infoBits = $npr ? 1 : 0;
 			$lt1 = get_localtax($vat, 1, $doc->thirdparty, $mysoc, $npr);
 			$lt2 = get_localtax($vat, 2, $doc->thirdparty, $mysoc, $npr);
-			if ($doc->element === 'commande') {
+			if ($doc->element === 'facture') {
+				$res = $doc->addline($desc, $puHt, $qty, $vat, $lt1, $lt2, $productId, $discount, '', '', 0, $infoBits, 0, $priceBase, $puTtc, $type, -1, 0, '', 0, 0, null, 0, '', array(), 100, 0, $unit);
+			} elseif ($doc->element === 'commande') {
 				$res = $doc->addline($desc, $puHt, $qty, $vat, $lt1, $lt2, $productId, $discount, $infoBits, 0, $priceBase, $puTtc, '', '', $type, -1, 0, 0, null, 0, '', array(), $unit);
 			} else {
 				$res = $doc->addline($desc, $puHt, $qty, $vat, $lt1, $lt2, $productId, $discount, $priceBase, $puTtc, $infoBits, $type, -1, 0, 0, 0, '', '', '', '', array(), $unit);
