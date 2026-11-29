@@ -1,0 +1,23 @@
+# Module MCP
+ModuleMcpName = MCP
+McpModuleDescription = MCP server: connect an AI assistant (Claude...) to Dolibarr
+McpModuleDescriptionLong = Exposes Dolibarr through the Model Context Protocol so an AI assistant can read and change data with the permissions of a Dolibarr user.
+Permission43650001 = Use the MCP server (connect an AI assistant with an access key)
+McpSetup = MCP module setup
+McpSetupIntro = Add this URL as an MCP server in your assistant, with an access key created below. The assistant acts with the permissions of the key's user.
+McpEndpoint = MCP server URL
+McpEndpointHelp = Streamable HTTP transport. Authentication header: Authorization: Bearer <key>
+McpReadOnly = Read-only mode
+McpReadOnlyHelp = When yes, tools that change data are disabled for every key.
+McpAllowedOrigins = Allowed origins
+McpAllowedOriginsHelp = Optional. Comma separated list (e.g. https://claude.ai). Empty: any origin is accepted, the key is still required.
+McpKeys = Access keys
+McpKeyPrefix = Key
+McpLastUse = Last use
+McpKeyLabelPlaceholder = e.g. Claude Desktop
+McpCreateKey = Create a key
+McpKeyCreated = Here is the new key. Copy it now: it will not be shown again.
+McpKeyRevoked = Key revoked
+McpRevoke = Revoke
+McpRevoked = Revoked
+McpNoKey = No key yet.
