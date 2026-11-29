@@ -93,11 +93,11 @@ class DevisRechercherTool extends McpTool
 			$where .= " AND p.fk_statut = ".((int) $code);
 		}
 		if (!empty($arguments['date_from'])) {
-			McpProposalHelper::parseDate($arguments['date_from'], 'date_from');
+			McpSalesHelper::parseDate($arguments['date_from'], 'date_from');
 			$where .= " AND p.datep >= '".$db->escape($arguments['date_from'])."'";
 		}
 		if (!empty($arguments['date_to'])) {
-			McpProposalHelper::parseDate($arguments['date_to'], 'date_to');
+			McpSalesHelper::parseDate($arguments['date_to'], 'date_to');
 			$where .= " AND p.datep <= '".$db->escape($arguments['date_to'])."'";
 		}
 		if (isset($arguments['query']) && trim($arguments['query']) !== '') {

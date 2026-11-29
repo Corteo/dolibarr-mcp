@@ -2,7 +2,7 @@
 
 Module Dolibarr qui expose un serveur **MCP** (Model Context Protocol). Un assistant IA comme Claude peut ainsi lire et modifier les données de Dolibarr avec les droits d'un utilisateur Dolibarr.
 
-> Statut : phases 1 à 4, phase 5 en cours (tiers, contacts et devis faits ; commandes et factures à venir). Le serveur lit et modifie les produits, les prix, les stocks, les catégories, les tiers, les contacts et les devis, et se connecte à claude.ai par OAuth.
+> Statut : phases 1 à 4, phase 5 en cours (tiers, contacts, devis et commandes faits ; factures à venir). Le serveur lit et modifie les produits, les prix, les stocks, les catégories, les tiers, les contacts, les devis et les commandes, et se connecte à claude.ai par OAuth.
 
 ## Outils
 
@@ -33,8 +33,14 @@ Module Dolibarr qui expose un serveur **MCP** (Model Context Protocol). Un assis
 | `devis_supprimer_ligne` ✏️ | Retire une ligne d'un brouillon | Créer les devis |
 | `devis_valider` ✏️ | Valide un brouillon : réf. définitive et PDF, comme dans Dolibarr | Valider les devis |
 | `devis_cloturer` ✏️ | Enregistre la réponse du client : signé ou refusé, avec une note | Clôturer les devis |
+| `commandes_rechercher` | Recherche les commandes clients par réf., réf. client ou tiers ; filtre par tiers, statut, facturée et dates | Lire les commandes + lire les tiers |
+| `commande_lire` | Commande complète : tiers, dates, statut, facturée, devis d'origine, règlement, totaux, notes et lignes | Lire les commandes + lire les tiers |
+| `commande_creer` ✏️ | Crée une commande brouillon depuis un devis signé (lignes copiées et documents liés) ou pour un tiers avec ses lignes | Créer les commandes (+ lire les devis) |
+| `commande_ajouter_lignes` ✏️ | Ajoute des lignes à un brouillon (toutes ou aucune) | Créer les commandes |
+| `commande_supprimer_ligne` ✏️ | Retire une ligne d'un brouillon | Créer les commandes |
+| `commande_valider` ✏️ | Valide un brouillon : réf. définitive, sortie de stock si Dolibarr est réglé ainsi, PDF | Valider les commandes |
 
-Un outil n'apparaît que si l'utilisateur a le droit correspondant et que le module Dolibarr est activé. Les outils ✏️ modifient les données : ils sont masqués et refusés en mode lecture seule, et ils passent par les fonctions de Dolibarr (contrôles, déclencheurs, historique des prix, mouvements de stock), comme une saisie à l'écran. Comme dans Dolibarr, un utilisateur sans le droit de voir tous les tiers ne voit que ceux dont il est commercial, et seulement leurs devis. Les prix minimum des produits sont respectés sur les lignes de devis, sauf pour qui a le droit de les ignorer.
+Un outil n'apparaît que si l'utilisateur a le droit correspondant et que le module Dolibarr est activé. Les outils ✏️ modifient les données : ils sont masqués et refusés en mode lecture seule, et ils passent par les fonctions de Dolibarr (contrôles, déclencheurs, historique des prix, mouvements de stock), comme une saisie à l'écran. Comme dans Dolibarr, un utilisateur sans le droit de voir tous les tiers ne voit que ceux dont il est commercial, et seulement leurs devis et commandes. Les prix minimum des produits sont respectés sur les lignes de devis et de commande, sauf pour qui a le droit de les ignorer.
 
 ## Compatibilité
 

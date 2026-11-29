@@ -57,7 +57,7 @@ class DevisCreerTool extends McpTool
 			'payment_mode_code' => array('type' => 'string', 'description' => 'Payment method code, e.g. VIR, CHQ, CB. Default: the thirdparty method.'),
 			'note_public' => array('type' => 'string', 'description' => 'Note printed on the proposal.'),
 			'note_private' => array('type' => 'string', 'description' => 'Internal note.'),
-			'lines' => array('type' => 'array', 'items' => McpProposalHelper::lineSchema(), 'maxItems' => 100, 'description' => 'Lines of the proposal, in order. Can be empty and added later with devis_ajouter_lignes.'),
+			'lines' => array('type' => 'array', 'items' => McpSalesHelper::lineSchema(), 'maxItems' => 100, 'description' => 'Lines of the proposal, in order. Can be empty and added later with devis_ajouter_lignes.'),
 		));
 		return array('type' => 'object', 'properties' => $props, 'additionalProperties' => false);
 	}
@@ -99,18 +99,18 @@ class DevisCreerTool extends McpTool
 		$p->socid = $soc->id;
 		$p->ref_client = isset($arguments['customer_ref']) ? trim($arguments['customer_ref']) : '';
 		$p->ref_customer = $p->ref_client;
-		$date = !empty($arguments['date']) ? McpProposalHelper::parseDate($arguments['date'], 'date') : dol_now();
+		$date = !empty($arguments['date']) ? McpSalesHelper::parseDate($arguments['date'], 'date') : dol_now();
 		$p->date = $date;
 		$p->datep = $date;
 		$p->duree_validite = isset($arguments['validity_days']) ? (int) $arguments['validity_days'] : (getDolGlobalInt('PROPALE_VALIDITY_DURATION') ?: 15);
 		if (!empty($arguments['delivery_date'])) {
-			$p->delivery_date = McpProposalHelper::parseDate($arguments['delivery_date'], 'delivery_date');
+			$p->delivery_date = McpSalesHelper::parseDate($arguments['delivery_date'], 'delivery_date');
 		}
 		$p->cond_reglement_id = !empty($arguments['payment_term_code'])
-			? McpProposalHelper::dictionaryId($db, 'c_payment_term', $arguments['payment_term_code'], 'payment_term_code')
+			? McpSalesHelper::dictionaryId($db, 'c_payment_term', $arguments['payment_term_code'], 'payment_term_code')
 			: (int) $soc->cond_reglement_id;
 		$p->mode_reglement_id = !empty($arguments['payment_mode_code'])
-			? McpProposalHelper::dictionaryId($db, 'c_paiement', $arguments['payment_mode_code'], 'payment_mode_code')
+			? McpSalesHelper::dictionaryId($db, 'c_paiement', $arguments['payment_mode_code'], 'payment_mode_code')
 			: (int) $soc->mode_reglement_id;
 		$p->note_public = isset($arguments['note_public']) ? $arguments['note_public'] : '';
 		$p->note_private = isset($arguments['note_private']) ? $arguments['note_private'] : '';
@@ -127,7 +127,7 @@ class DevisCreerTool extends McpTool
 		$p->fetch($id);
 		$p->fetch_thirdparty();
 		try {
-			$warnings = McpProposalHelper::addLines($context, $p, isset($arguments['lines']) ? $arguments['lines'] : array());
+			$warnings = McpSalesHelper::addLines($context, $p, isset($arguments['lines']) ? $arguments['lines'] : array());
 		} catch (Exception $e) {
 			$db->rollback();
 			throw new McpToolException('Proposal not created. '.$e->getMessage());

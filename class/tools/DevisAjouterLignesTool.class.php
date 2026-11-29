@@ -44,7 +44,7 @@ class DevisAjouterLignesTool extends McpTool
 	public function inputSchema()
 	{
 		$props = McpProposalHelper::identifierProperties();
-		$props['lines'] = array('type' => 'array', 'items' => McpProposalHelper::lineSchema(), 'minItems' => 1, 'maxItems' => 100, 'description' => 'Lines to add, in order.');
+		$props['lines'] = array('type' => 'array', 'items' => McpSalesHelper::lineSchema(), 'minItems' => 1, 'maxItems' => 100, 'description' => 'Lines to add, in order.');
 		return array('type' => 'object', 'properties' => $props, 'required' => array('lines'), 'additionalProperties' => false);
 	}
 
@@ -76,7 +76,7 @@ class DevisAjouterLignesTool extends McpTool
 
 		$db->begin();
 		try {
-			$warnings = McpProposalHelper::addLines($context, $p, $arguments['lines']);
+			$warnings = McpSalesHelper::addLines($context, $p, $arguments['lines']);
 		} catch (Exception $e) {
 			$db->rollback();
 			throw new McpToolException('No line added. '.$e->getMessage());
