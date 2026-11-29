@@ -2,7 +2,7 @@
 
 Module Dolibarr qui expose un serveur **MCP** (Model Context Protocol). Un assistant IA comme Claude peut ainsi lire et modifier les données de Dolibarr avec les droits d'un utilisateur Dolibarr.
 
-> Statut : phase 4. Le serveur lit les produits, les prix, les stocks et les catégories, et se connecte à claude.ai par OAuth. L'écriture arrive en phase 3.
+> Statut : phases 1 à 4. Le serveur lit et modifie les produits, les prix, les stocks et les catégories, et se connecte à claude.ai par OAuth.
 
 ## Outils
 
@@ -14,8 +14,13 @@ Module Dolibarr qui expose un serveur **MCP** (Model Context Protocol). Un assis
 | `produit_prix` | Prix de base, par segment, par quantité, par client, prix appliqué à un client, prix fournisseurs | Lire les produits (+ tiers, fournisseurs selon les cas) |
 | `stock_lire` | Stock d'un produit par entrepôt (et lots), contenu d'un entrepôt, ou liste des entrepôts | Lire les stocks |
 | `categories_lister` | Arbre des catégories produits avec le nombre de produits | Lire les catégories |
+| `produit_creer` ✏️ | Crée un produit ou un service : réf. (ou numérotation automatique), libellé, prix HT ou TTC, TVA, prix minimum, en vente/achat, code-barres, catégories… | Créer les produits ou services |
+| `produit_modifier` ✏️ | Modifie les champs donnés (libellé, description, réf., en vente/achat, code-barres, prix de revient, seuils de stock, poids, notes) et renvoie l'avant/après | Créer les produits ou services |
+| `produit_changer_prix` ✏️ | Change le prix de vente (HT ou TTC), la TVA, le prix minimum, ou un niveau de prix ; historisé par Dolibarr | Créer les produits ou services |
+| `stock_corriger` ✏️ | Correction de stock dans un entrepôt : quantité à ajouter/retirer ou quantité comptée, lots, prix unitaire | Créer des mouvements de stock |
+| `produit_classer` ✏️ | Ajoute ou retire des catégories sans toucher aux autres | Créer les produits + lire les catégories |
 
-Un outil n'apparaît que si l'utilisateur de la clé a le droit correspondant et que le module Dolibarr est activé.
+Un outil n'apparaît que si l'utilisateur a le droit correspondant et que le module Dolibarr est activé. Les outils ✏️ modifient les données : ils sont masqués et refusés en mode lecture seule, et ils passent par les fonctions de Dolibarr (contrôles, déclencheurs, historique des prix, mouvements de stock), comme une saisie à l'écran.
 
 ## Compatibilité
 

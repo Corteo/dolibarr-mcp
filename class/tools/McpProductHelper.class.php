@@ -200,4 +200,186 @@ class McpProductHelper
 	{
 		return dol_buildpath('/product/card.php', 2).'?id='.((int) $id);
 	}
+
+	/**
+	 * Can the user create/modify products, services, or both?
+	 *
+	 * @param  McpContext $context Caller context
+	 * @return int[]               Allowed type codes (0 product, 1 service)
+	 */
+	public static function writableTypes(McpContext $context)
+	{
+		$types = array();
+		if (isModEnabled('product') && $context->hasRight('produit', 'creer')) {
+			$types[] = 0;
+		}
+		if (isModEnabled('service') && $context->hasRight('service', 'creer')) {
+			$types[] = 1;
+		}
+		return $types;
+	}
+
+	/**
+	 * Load a product the user may modify.
+	 *
+	 * @param  McpContext $context   Caller context
+	 * @param  array      $arguments Tool arguments with id, ref or barcode
+	 * @return Product
+	 * @throws McpToolException
+	 */
+	public static function fetchWritableProduct(McpContext $context, array $arguments)
+	{
+		$product = self::fetchProduct($context, $arguments);
+		if (!in_array((int) $product->type, self::writableTypes($context), true)) {
+			throw new McpToolException('Permission denied: your Dolibarr user cannot modify '.(((int) $product->type === 1) ? 'services' : 'products').'.');
+		}
+		return $product;
+	}
+
+	/**
+	 * Readable message from the errors of a Dolibarr object.
+	 *
+	 * @param  CommonObject $object  Object
+	 * @param  string       $default Message when the object gives none
+	 * @return string
+	 */
+	public static function errorOf($object, $default = 'Dolibarr refused the operation')
+	{
+		global $langs;
+		$langs->loadLangs(array('errors', 'products', 'stocks'));
+		$messages = array();
+		if (!empty($object->error)) {
+			$messages[] = $object->error;
+		}
+		if (!empty($object->errors) && is_array($object->errors)) {
+			$messages = array_merge($messages, $object->errors);
+		}
+		$out = array();
+		foreach (array_unique(array_filter($messages)) as $m) {
+			$out[] = dol_string_nohtmltag($langs->transnoentitiesnoconv($m));
+		}
+		return $out ? implode(' ', $out) : $default;
+	}
+
+	/**
+	 * JSON Schema properties of the editable fields shared by produit_creer and produit_modifier.
+	 *
+	 * @return array
+	 */
+	public static function editableProperties()
+	{
+		return array(
+			'label' => array('type' => 'string', 'minLength' => 1, 'maxLength' => 255, 'description' => 'Label (name).'),
+			'description' => array('type' => 'string', 'description' => 'Description (plain text).'),
+			'on_sale' => array('type' => 'boolean', 'description' => 'Can be sold.'),
+			'on_purchase' => array('type' => 'boolean', 'description' => 'Can be purchased.'),
+			'barcode' => array('type' => 'string', 'maxLength' => 180, 'description' => 'Barcode value. Empty string to remove it.'),
+			'cost_price' => array('type' => 'number', 'minimum' => 0, 'description' => 'Cost price excluding tax, used for margins.'),
+			'stock_alert' => array('type' => 'number', 'minimum' => 0, 'description' => 'Stock alert threshold (products only).'),
+			'desired_stock' => array('type' => 'number', 'minimum' => 0, 'description' => 'Desired stock (products only).'),
+			'weight' => array('type' => 'number', 'minimum' => 0, 'description' => 'Weight in kg (products only).'),
+			'url' => array('type' => 'string', 'maxLength' => 255, 'description' => 'Public URL of the product.'),
+			'note_public' => array('type' => 'string', 'description' => 'Public note.'),
+			'note_private' => array('type' => 'string', 'description' => 'Private note.'),
+		);
+	}
+
+	/**
+	 * Copy the editable fields given in the arguments to the product.
+	 *
+	 * @param  Product $product   Product
+	 * @param  array   $arguments Arguments
+	 * @return string[]           Names of the fields changed
+	 */
+	public static function applyEditable($product, array $arguments)
+	{
+		$isProduct = ((int) $product->type === 0);
+		$changed = array();
+		$map = array(
+			'label' => 'label', 'description' => 'description', 'barcode' => 'barcode', 'url' => 'url',
+			'note_public' => 'note_public', 'note_private' => 'note_private', 'cost_price' => 'cost_price',
+		);
+		foreach ($map as $arg => $field) {
+			if (array_key_exists($arg, $arguments)) {
+				$product->$field = is_string($arguments[$arg]) ? trim($arguments[$arg]) : $arguments[$arg];
+				$changed[] = $arg;
+			}
+		}
+		if (array_key_exists('on_sale', $arguments)) {
+			$product->status = $arguments['on_sale'] ? 1 : 0;
+			$changed[] = 'on_sale';
+		}
+		if (array_key_exists('on_purchase', $arguments)) {
+			$product->status_buy = $arguments['on_purchase'] ? 1 : 0;
+			$changed[] = 'on_purchase';
+		}
+		foreach (array('stock_alert' => 'seuil_stock_alerte', 'desired_stock' => 'desiredstock', 'weight' => 'weight') as $arg => $field) {
+			if (array_key_exists($arg, $arguments)) {
+				if (!$isProduct) {
+					throw new McpToolException('"'.$arg.'" only applies to products, not to services.');
+				}
+				$product->$field = $arguments[$arg];
+				if ($arg === 'weight') {
+					$product->weight_units = 0; // kg
+				}
+				$changed[] = $arg;
+			}
+		}
+		if (in_array('barcode', $changed, true) && $product->barcode !== '' && empty($product->barcode_type)) {
+			$product->barcode_type = getDolGlobalInt('PRODUIT_DEFAULT_BARCODE_TYPE');
+		}
+		return $changed;
+	}
+
+	/**
+	 * Short summary of a product returned by the write tools.
+	 *
+	 * @param  Product $product Product
+	 * @return array
+	 */
+	public static function summary($product)
+	{
+		global $conf;
+		return array(
+			'id' => (int) $product->id,
+			'ref' => $product->ref,
+			'label' => $product->label,
+			'type' => self::TYPES[(int) $product->type],
+			'on_sale' => (bool) $product->status,
+			'on_purchase' => (bool) $product->status_buy,
+			'currency' => $conf->currency,
+			'price_excl_tax' => self::num($product->price),
+			'price_incl_tax' => self::num($product->price_ttc),
+			'vat_rate' => self::num($product->tva_tx),
+			'dolibarr_url' => self::cardUrl($product->id),
+		);
+	}
+
+	/**
+	 * Check that product categories exist and that the user may read them.
+	 *
+	 * @param  McpContext $context     Caller context
+	 * @param  int[]      $categoryIds Category ids
+	 * @return Categorie[]             Loaded categories, by id
+	 * @throws McpToolException
+	 */
+	public static function checkCategories(McpContext $context, array $categoryIds)
+	{
+		if (!isModEnabled('categorie')) {
+			throw new McpToolException('The Categories module is disabled in Dolibarr.');
+		}
+		require_once DOL_DOCUMENT_ROOT.'/categories/class/categorie.class.php';
+		$out = array();
+		foreach ($categoryIds as $cid) {
+			$c = new Categorie($context->db);
+			if ($c->fetch((int) $cid) <= 0 || !in_array((string) $c->type, array('0', Categorie::TYPE_PRODUCT), true)) {
+				throw new McpToolException('Product category '.$cid.' not found. Use categories_lister.');
+			}
+			if (!in_array((int) $c->entity, array_map('intval', explode(',', getEntity('category'))), true)) {
+				throw new McpToolException('Product category '.$cid.' not found. Use categories_lister.');
+			}
+			$out[(int) $cid] = $c;
+		}
+		return $out;
+	}
 }
