@@ -50,7 +50,7 @@ class FacturesRechercherTool extends McpTool
 				'query' => array('type' => 'string', 'description' => 'Words to find. Several words must all match. Empty: all invoices.'),
 				'thirdparty_id' => array('type' => 'integer', 'minimum' => 1, 'description' => 'Only the invoices of this thirdparty.'),
 				'status' => array('type' => 'string', 'enum' => array_values(McpInvoiceHelper::STATUSES), 'description' => 'Only this status.'),
-				'overdue' => array('type' => 'boolean', 'description' => 'true: only unpaid invoices past their due date.'),
+				'overdue' => array('type' => 'boolean', 'description' => 'true: only unpaid invoices past their due date; false: only unpaid invoices not yet due.'),
 				'type' => array('type' => 'string', 'enum' => array_values(McpInvoiceHelper::TYPES), 'description' => 'Only this type of invoice.'),
 				'date_from' => array('type' => 'string', 'description' => 'Invoice date from, YYYY-MM-DD.'),
 				'date_to' => array('type' => 'string', 'description' => 'Invoice date to (included), YYYY-MM-DD.'),
@@ -95,8 +95,9 @@ class FacturesRechercherTool extends McpTool
 			}
 			$where .= " AND f.fk_statut = ".((int) $code);
 		}
-		if (!empty($arguments['overdue'])) {
-			$where .= " AND f.fk_statut = 1 AND f.paye = 0 AND f.date_lim_reglement < '".$db->escape(dol_print_date(dol_now(), '%Y-%m-%d'))."'";
+		if (isset($arguments['overdue'])) {
+			$today = "'".$db->escape(dol_print_date(dol_now(), '%Y-%m-%d'))."'";
+			$where .= " AND f.fk_statut = 1 AND f.paye = 0 AND ".($arguments['overdue'] ? "f.date_lim_reglement < ".$today : "(f.date_lim_reglement IS NULL OR f.date_lim_reglement >= ".$today.")");
 		}
 		if (isset($arguments['type'])) {
 			$code = array_search($arguments['type'], McpInvoiceHelper::TYPES, true);

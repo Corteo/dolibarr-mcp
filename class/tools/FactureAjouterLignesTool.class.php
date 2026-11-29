@@ -87,6 +87,10 @@ class FactureAjouterLignesTool extends McpTool
 		$p->fetch_thirdparty();
 		$result = McpInvoiceHelper::describe($context, $p);
 		$result['lines_added'] = count($p->lines) - $before;
+		$neg = McpInvoiceHelper::negativeWarning($p);
+		if ($neg) {
+			$warnings[] = $neg;
+		}
 		if ($warnings) {
 			$result['warnings'] = $warnings;
 		}

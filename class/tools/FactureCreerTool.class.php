@@ -265,6 +265,10 @@ class FactureCreerTool extends McpTool
 		if ($src && $src->element === 'commande' && !empty($src->billed)) {
 			$warnings[] = 'Order '.$src->ref.' was already classified as billed.';
 		}
+		$neg = McpInvoiceHelper::negativeWarning($f);
+		if ($neg) {
+			$warnings[] = $neg;
+		}
 		if ($warnings) {
 			$result['warnings'] = $warnings;
 		}

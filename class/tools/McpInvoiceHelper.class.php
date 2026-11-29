@@ -147,7 +147,7 @@ class McpInvoiceHelper
 		$f = self::fetchInvoice($context, $arguments);
 		if ((int) $f->status !== 0) {
 			$hint = ((int) $f->status === 1 && !getDolGlobalString('INVOICE_CAN_NEVER_BE_EDITED')) ? ' In Dolibarr, use "Modify" on the invoice card to put it back to draft, if it has no payment.' : '';
-			throw new McpToolException('Invoice '.$f->ref.' is already '.self::statusCode($f->status).' (validated): only a draft can be changed.'.$hint);
+			throw new McpToolException('Invoice '.$f->ref.' is already validated ('.self::statusCode($f->status).'): only a draft can be changed.'.$hint);
 		}
 		return $f;
 	}
@@ -296,5 +296,19 @@ class McpInvoiceHelper
 			$out[] = array('id' => (int) $obj->rowid, 'ref' => $obj->ref, 'label' => $obj->label, 'currency' => $obj->currency_code);
 		}
 		return $out;
+	}
+
+	/**
+	 * Warning when a draft could not be validated as it stands.
+	 *
+	 * @param  Facture $f Draft invoice, reloaded
+	 * @return string|null
+	 */
+	public static function negativeWarning($f)
+	{
+		if (!getDolGlobalString('FACTURE_ENABLE_NEGATIVE') && (float) $f->total_ttc < 0) {
+			return 'The total is negative ('.price2num($f->total_ttc, 'MT').'): this invoice cannot be validated as it is.';
+		}
+		return null;
 	}
 }
