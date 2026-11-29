@@ -91,6 +91,8 @@ dol_include_once('/mcp/class/McpKey.class.php');
 dol_include_once('/mcp/class/McpOAuth.class.php');
 dol_include_once('/mcp/lib/mcp_http.lib.php');
 
+mcp_ensure_install($db);
+
 /**
  * Send a JSON response and stop.
  *

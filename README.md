@@ -50,13 +50,15 @@ Fonctionnement : le serveur répond 401 avec l'adresse de ses métadonnées (RFC
 
 Le site doit être en HTTPS et joignable depuis Internet. L'option « Adresses de retour OAuth autorisées » limite les applications qui peuvent s'enregistrer (ex. `https://claude.ai/`).
 
-Les clients MCP cherchent d'abord les métadonnées à la racine du domaine (`/.well-known/oauth-authorization-server/custom/mcp`), puis sous le module (`/custom/mcp/.well-known/openid-configuration`), qui suffit. Si un client exige la première forme, ajouter au `.htaccess` racine de Dolibarr :
+Les clients MCP cherchent d'abord les métadonnées à la racine du domaine (`/.well-known/oauth-authorization-server/custom/mcp`, RFC 8414). Quand Dolibarr est servi à la racine du domaine, le module écrit lui-même ces règles dans `htdocs/.well-known/.htaccess`, entre les lignes `# BEGIN Dolibarr MCP` et `# END Dolibarr MCP` (les autres règles du fichier sont conservées). Pour l'en empêcher, créer la constante `MCP_NO_ROOT_WELLKNOWN` à 1 et ajouter soi-même les règles :
 
 ```apache
 RewriteEngine On
-RewriteRule ^\.well-known/(oauth-authorization-server|openid-configuration)/custom/mcp/?$ custom/mcp/oauth/metadata.php [L]
-RewriteRule ^\.well-known/oauth-protected-resource/custom/mcp/mcp\.php$ custom/mcp/oauth/resource.php [L]
+RewriteRule ^(oauth-authorization-server|openid-configuration)(/custom/mcp)?/?$ /custom/mcp/oauth/metadata.php [L]
+RewriteRule ^oauth-protected-resource(/custom/mcp(/mcp\.php)?)?/?$ /custom/mcp/oauth/resource.php [L]
 ```
+
+Mise à jour : après un remplacement des fichiers (déploiement FTP, `git pull`), le module crée tout seul, à la première requête, les tables ajoutées par la nouvelle version. Il n'est plus nécessaire de le désactiver puis de le réactiver.
 
 En multi-société, OAuth fonctionne pour l'entité principale. Pour une autre entité, utiliser une clé et l'en-tête `DOLAPIENTITY`.
 

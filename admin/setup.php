@@ -44,6 +44,7 @@ if (!$res) {
 
 require_once DOL_DOCUMENT_ROOT."/core/lib/admin.lib.php";
 dol_include_once('/mcp/lib/mcp.lib.php');
+mcp_ensure_install($db);
 dol_include_once('/mcp/class/McpKey.class.php');
 dol_include_once('/mcp/class/McpOAuth.class.php');
 dol_include_once('/mcp/lib/mcp_http.lib.php');

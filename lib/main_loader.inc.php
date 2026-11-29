@@ -45,3 +45,7 @@ if (!$res) {
 	echo json_encode(array('error' => 'server_error', 'error_description' => 'Include of main.inc.php fails'));
 	exit;
 }
+
+// Create what an update of the files brought (new tables, discovery rules), once per version.
+dol_include_once('/mcp/lib/mcp.lib.php');
+mcp_ensure_install($db);
