@@ -145,8 +145,8 @@ class StockLireTool extends McpTool
 					$w['lots'][] = array(
 						'lot' => $batch->batch,
 						'quantity' => (float) $batch->qty,
-						'eat_by' => !empty($batch->eatby) ? dol_print_date($batch->eatby, 'day', 'gmt') : null,
-						'sell_by' => !empty($batch->sellby) ? dol_print_date($batch->sellby, 'day', 'gmt') : null,
+						'eat_by' => !empty($batch->eatby) ? dol_print_date($batch->eatby, '%Y-%m-%d', 'gmt') : null,
+						'sell_by' => !empty($batch->sellby) ? dol_print_date($batch->sellby, '%Y-%m-%d', 'gmt') : null,
 					);
 				}
 			}

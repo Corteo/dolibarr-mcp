@@ -117,6 +117,9 @@ class ProduitChangerPrixTool extends McpTool
 
 		$base = (isset($arguments['price_base']) && $arguments['price_base'] === 'incl_tax') ? 'TTC' : 'HT';
 		$vat = isset($arguments['vat_rate']) ? (float) $arguments['vat_rate'] : (float) $before['vat_rate'];
+		if (isset($arguments['vat_rate'])) {
+			McpProductHelper::checkVatRate($context, $vat);
+		}
 		if (isset($arguments['min_price'])) {
 			$min = (float) $arguments['min_price'];
 		} else {

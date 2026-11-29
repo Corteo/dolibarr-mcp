@@ -98,8 +98,14 @@ class ProduitCreerTool extends McpTool
 		$base = (isset($arguments['price_base']) && $arguments['price_base'] === 'incl_tax') ? 'TTC' : 'HT';
 		$p->price_base_type = $base;
 		$p->tva_tx = isset($arguments['vat_rate']) ? (float) $arguments['vat_rate'] : (float) get_default_tva($mysoc, $mysoc);
+		if (isset($arguments['vat_rate'])) {
+			McpProductHelper::checkVatRate($context, $p->tva_tx);
+		}
 		$price = isset($arguments['price']) ? (float) $arguments['price'] : 0;
 		$min = isset($arguments['min_price']) ? (float) $arguments['min_price'] : 0;
+		if ($min > $price + 1e-9) {
+			throw new McpToolException('min_price ('.$min.') cannot be higher than price ('.$price.').');
+		}
 		if ($base === 'TTC') {
 			$p->price_ttc = $price;
 			$p->price_min_ttc = $min;
@@ -129,6 +135,10 @@ class ProduitCreerTool extends McpTool
 
 		$result = McpProductHelper::summary($p);
 		$result['created'] = true;
+		$requestedRef = isset($arguments['ref']) ? trim($arguments['ref']) : '';
+		if ($requestedRef !== '' && $requestedRef !== $p->ref) {
+			$result['note'] = 'Dolibarr changed the ref "'.$requestedRef.'" to "'.$p->ref.'" (special characters and spaces are not allowed).';
+		}
 		if ($categoryIds) {
 			$result['category_ids'] = $categoryIds;
 		}

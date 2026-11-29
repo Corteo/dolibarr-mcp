@@ -382,4 +382,39 @@ class McpProductHelper
 		}
 		return $out;
 	}
+
+	/**
+	 * Check a VAT rate is one of the active rates of the company country.
+	 *
+	 * @param  McpContext $context Caller context
+	 * @param  float      $rate    Rate in %
+	 * @return void
+	 * @throws McpToolException
+	 */
+	public static function checkVatRate(McpContext $context, $rate)
+	{
+		global $mysoc;
+		$db = $context->db;
+		if (empty($mysoc->country_id)) {
+			return;
+		}
+		$rates = array();
+		$sql = "SELECT DISTINCT taux FROM ".$db->prefix()."c_tva WHERE fk_pays = ".((int) $mysoc->country_id)." AND active = 1 ORDER BY taux";
+		$resql = $db->query($sql);
+		if (!$resql) {
+			return;
+		}
+		while ($obj = $db->fetch_object($resql)) {
+			$rates[] = (float) $obj->taux;
+		}
+		if (empty($rates)) {
+			return;
+		}
+		foreach ($rates as $r) {
+			if (abs($r - (float) $rate) < 0.0001) {
+				return;
+			}
+		}
+		throw new McpToolException('VAT rate '.$rate.' % is not an active rate for the company country. Valid rates: '.implode(', ', $rates).'.');
+	}
 }

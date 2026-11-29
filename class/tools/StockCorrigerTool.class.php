@@ -90,8 +90,11 @@ class StockCorrigerTool extends McpTool
 
 		$hasQty = array_key_exists('quantity', $arguments);
 		$hasSet = array_key_exists('set_to', $arguments);
-		if ($hasQty === $hasSet) {
-			throw new McpToolException('Give either quantity (units to add or remove) or set_to (counted quantity), not both.');
+		if ($hasQty && $hasSet) {
+			throw new McpToolException('Give either quantity or set_to, not both.');
+		}
+		if (!$hasQty && !$hasSet) {
+			throw new McpToolException('Give quantity (units to add, negative to remove) or set_to (counted quantity).');
 		}
 
 		$p = McpProductHelper::fetchProduct($context, $arguments);
@@ -131,6 +134,16 @@ class StockCorrigerTool extends McpTool
 		if ($withLots) {
 			$eatby = $this->parseDate($arguments, 'eat_by');
 			$sellby = $this->parseDate($arguments, 'sell_by');
+			// Existing lot: keep its dates (Dolibarr would otherwise read them as strings).
+			$lotDates = $this->lotDates($db, (int) $p->id, $batch);
+			if ($lotDates) {
+				if ($eatby === '') {
+					$eatby = $lotDates['eatby'];
+				}
+				if ($sellby === '') {
+					$sellby = $lotDates['sellby'];
+				}
+			}
 			$res = $p->correct_stock_batch($context->user, (int) $w->id, $qty, $movement, $label, $price, $eatby, $sellby, $batch, $code);
 		} else {
 			$res = $p->correct_stock($context->user, (int) $w->id, $qty, $movement, $label, $price, $code);
@@ -182,6 +195,29 @@ class StockCorrigerTool extends McpTool
 		$resql = $db->query($sql);
 		$obj = $resql ? $db->fetch_object($resql) : null;
 		return $obj && $obj->qty !== null ? (float) $obj->qty : 0.0;
+	}
+
+	/**
+	 * Dates of an existing lot, as timestamps.
+	 *
+	 * @param  DoliDB $db        Database
+	 * @param  int    $productId Product
+	 * @param  string $batch     Lot
+	 * @return array|null        array('eatby' => int|null, 'sellby' => int|null), null when the lot does not exist
+	 */
+	private function lotDates($db, $productId, $batch)
+	{
+		$sql = "SELECT eatby, sellby FROM ".$db->prefix()."product_lot WHERE fk_product = ".((int) $productId)." AND batch = '".$db->escape($batch)."'";
+		$sql .= " AND entity IN (".getEntity('product_lot').")";
+		$resql = $db->query($sql);
+		$obj = $resql ? $db->fetch_object($resql) : null;
+		if (!$obj) {
+			return null;
+		}
+		return array(
+			'eatby' => $obj->eatby ? $db->jdate($obj->eatby) : null,
+			'sellby' => $obj->sellby ? $db->jdate($obj->sellby) : null,
+		);
 	}
 
 	/**
