@@ -125,7 +125,7 @@ class McpThirdpartyHelper
 			$resql = $db->query($sql);
 			$obj = $resql ? $db->fetch_object($resql) : null;
 			if (!$obj) {
-				throw new McpToolException('Thirdparty not found ('.($cc !== '' ? 'customer code '.$cc : 'supplier code '.$sc).'). Use tiers_rechercher.');
+				throw new McpToolException('Thirdparty not found ('.($cc !== '' ? 'customer code '.$cc : 'supplier code '.$sc).'), or your Dolibarr user is not allowed to see it. Use tiers_rechercher.');
 			}
 			$id = (int) $obj->rowid;
 		}
@@ -282,6 +282,7 @@ class McpThirdpartyHelper
 			'roles' => self::roles($s->client, $s->fournisseur),
 			'customer_code' => $s->code_client ? $s->code_client : null,
 			'supplier_code' => $s->code_fournisseur ? $s->code_fournisseur : null,
+			'individual' => !empty($s->typent_code) && $s->typent_code === 'TE_PRIVATE',
 			'active' => (int) $s->status === 1,
 			'address' => $s->address ? $s->address : null,
 			'zip' => $s->zip ? $s->zip : null,

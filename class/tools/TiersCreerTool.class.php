@@ -86,6 +86,7 @@ class TiersCreerTool extends McpTool
 		if (!empty($arguments['individual'])) {
 			$s->particulier = 1;
 			$s->typent_code = 'TE_PRIVATE';
+			$s->typent_id = (int) dol_getIdFromCode($context->db, 'TE_PRIVATE', 'c_typent', 'code', 'id');
 		}
 		$s->commercial_id = -1; // Dolibarr assigns the creator as sales representative when they cannot see every thirdparty
 
@@ -96,6 +97,30 @@ class TiersCreerTool extends McpTool
 		$s->fetch($id);
 		$result = McpThirdpartyHelper::summary($s);
 		$result['created'] = true;
+		$dup = $this->sameName($context, $s);
+		if ($dup) {
+			$result['note'] = 'Another thirdparty already has this name (id '.implode(', ', $dup).'). Check it is not a duplicate.';
+		}
 		return $result;
+	}
+
+	/**
+	 * Other visible thirdparties with the same name.
+	 *
+	 * @param  McpContext $context Caller context
+	 * @param  Societe    $s       New thirdparty
+	 * @return int[]
+	 */
+	private function sameName(McpContext $context, $s)
+	{
+		$db = $context->db;
+		$sql = "SELECT s.rowid FROM ".$db->prefix()."societe as s WHERE LOWER(s.nom) = '".$db->escape(mb_strtolower($s->name))."'";
+		$sql .= " AND s.rowid <> ".((int) $s->id).McpThirdpartyHelper::visibilitySql($context).$db->plimit(5, 0);
+		$ids = array();
+		$resql = $db->query($sql);
+		while ($resql && ($obj = $db->fetch_object($resql))) {
+			$ids[] = (int) $obj->rowid;
+		}
+		return $ids;
 	}
 }

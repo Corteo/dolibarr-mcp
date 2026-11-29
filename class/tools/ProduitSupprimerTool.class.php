@@ -91,7 +91,7 @@ class ProduitSupprimerTool extends McpTool
 		if (!$context->hasRight($isService ? 'service' : 'produit', 'supprimer')) {
 			throw new McpToolException('Permission denied: your Dolibarr user cannot delete '.($isService ? 'services' : 'products').'.');
 		}
-		if ($p->isObjectUsed($p->id)) {
+		if ($p->isObjectUsed($p->id) || $this->hasStock($context->db, (int) $p->id)) {
 			throw new McpToolException('Dolibarr refuses to delete '.$p->ref.': it is used in documents or stock movements. '
 				.'You can instead stop selling and buying it with produit_modifier (on_sale false, on_purchase false).');
 		}
@@ -103,5 +103,25 @@ class ProduitSupprimerTool extends McpTool
 		}
 		$summary['deleted'] = true;
 		return $summary;
+	}
+
+	/**
+	 * Has the product stock movements or stock? Product::isObjectUsed() does not check them.
+	 *
+	 * @param  DoliDB $db        Database
+	 * @param  int    $productId Product
+	 * @return bool
+	 */
+	private function hasStock($db, $productId)
+	{
+		foreach (array("SELECT COUNT(*) as nb FROM ".$db->prefix()."stock_mouvement WHERE fk_product = ".((int) $productId),
+			"SELECT COUNT(*) as nb FROM ".$db->prefix()."product_stock WHERE fk_product = ".((int) $productId)." AND reel <> 0") as $sql) {
+			$resql = $db->query($sql);
+			$obj = $resql ? $db->fetch_object($resql) : null;
+			if (!$obj || (int) $obj->nb > 0) {
+				return true; // On a query error, refuse rather than risk deleting
+			}
+		}
+		return false;
 	}
 }
