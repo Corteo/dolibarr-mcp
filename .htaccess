@@ -1,0 +1,5 @@
+# Some Apache setups (FastCGI, e.g. MAMP) do not pass the Authorization header to PHP.
+# This copies it into HTTP_AUTHORIZATION so "Authorization: Bearer <key>" works.
+<IfModule mod_setenvif.c>
+	SetEnvIf Authorization "(.+)" HTTP_AUTHORIZATION=$1
+</IfModule>
