@@ -13,7 +13,8 @@
  * \brief   MCP endpoint (Streamable HTTP transport, JSON responses).
  *
  * URL: https://your-dolibarr/custom/mcp/mcp.php
- * Auth: header "Authorization: Bearer dmcp_..." (or "X-Mcp-Key: dmcp_..." when the web server strips Authorization).
+ * Auth: header "Authorization: Bearer <token>", with a key created in the setup (dmcp_...) or an OAuth access token (dmcpat_...).
+ *       "X-Mcp-Key: dmcp_..." also works when the web server strips Authorization.
  * Multi-company: send the header "DOLAPIENTITY: <id>" to work in another entity, as with the REST API.
  */
 
@@ -87,6 +88,8 @@ require_once DOL_DOCUMENT_ROOT.'/user/class/user.class.php';
 dol_include_once('/mcp/lib/mcp.lib.php');
 dol_include_once('/mcp/class/McpServer.class.php');
 dol_include_once('/mcp/class/McpKey.class.php');
+dol_include_once('/mcp/class/McpOAuth.class.php');
+dol_include_once('/mcp/lib/mcp_http.lib.php');
 
 /**
  * Send a JSON response and stop.
@@ -158,8 +161,17 @@ if (!isModEnabled('mcp')) {
 	mcp_fail(404, -32601, 'The MCP module is not enabled on this Dolibarr instance');
 }
 
+// Browser based clients (e.g. MCP inspector) need CORS. No cookie is used, the token is in a header.
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Headers: Authorization, Content-Type, MCP-Protocol-Version, Mcp-Session-Id, X-Mcp-Key, DOLAPIENTITY');
+header('Access-Control-Expose-Headers: WWW-Authenticate, Mcp-Session-Id');
+header('Access-Control-Allow-Methods: POST, OPTIONS');
+
 // Transport: only POST carries messages. We do not open SSE streams (GET) nor manage sessions (DELETE).
 $method = isset($_SERVER['REQUEST_METHOD']) ? $_SERVER['REQUEST_METHOD'] : '';
+if ($method === 'OPTIONS') {
+	mcp_send(204);
+}
 if ($method !== 'POST') {
 	mcp_send(405, null, array('Allow: POST'));
 }
@@ -175,21 +187,38 @@ if ($protocolHeader !== '' && !in_array($protocolHeader, McpServer::SUPPORTED_PR
 	mcp_fail(400, -32600, 'Unsupported MCP-Protocol-Version: '.$protocolHeader);
 }
 
-// Authentication
-$wwwAuth = array('WWW-Authenticate: Bearer realm="Dolibarr MCP"');
+// Authentication: OAuth access token (claude.ai connectors) or access key (Claude Code, Claude Desktop...).
+$oauthEnabled = !getDolGlobalInt('MCP_OAUTH_DISABLED');
+if ($oauthEnabled) {
+	$urls = mcp_http_urls();
+	$wwwAuth = array('WWW-Authenticate: Bearer realm="Dolibarr MCP", resource_metadata="'.$urls['resource_metadata'].'", scope="'.McpOAuthUtil::SCOPE.'"');
+	$wwwAuthInvalid = array('WWW-Authenticate: Bearer realm="Dolibarr MCP", error="invalid_token", resource_metadata="'.$urls['resource_metadata'].'"');
+} else {
+	$wwwAuth = array('WWW-Authenticate: Bearer realm="Dolibarr MCP"');
+	$wwwAuthInvalid = $wwwAuth;
+}
 $clearKey = mcp_read_key();
 if ($clearKey === '') {
 	mcp_fail(401, -32001, 'Missing access key. Send the header "Authorization: Bearer <key>". Keys are created in the MCP module setup.', $wwwAuth);
 }
 
-$keyManager = new McpKey($db);
-$key = $keyManager->authenticate($clearKey);
-if (!$key) {
-	dol_syslog('MCP authentication failed (unknown or revoked key)', LOG_NOTICE);
-	mcp_fail(401, -32001, 'Invalid or revoked access key', $wwwAuth);
+if (strpos($clearKey, McpOAuth::ACCESS_PREFIX) === 0) {
+	$oauth = new McpOAuth($db);
+	$key = $oauthEnabled ? $oauth->authenticate($clearKey) : false;
+	if (!$key) {
+		dol_syslog('MCP authentication failed (unknown, expired or revoked OAuth token)', LOG_NOTICE);
+		mcp_fail(401, -32001, 'Invalid, expired or revoked access token', $wwwAuthInvalid);
+	}
+} else {
+	$keyManager = new McpKey($db);
+	$key = $keyManager->authenticate($clearKey);
+	if (!$key) {
+		dol_syslog('MCP authentication failed (unknown or revoked key)', LOG_NOTICE);
+		mcp_fail(401, -32001, 'Invalid or revoked access key', $wwwAuthInvalid);
+	}
 }
 if ($key['entity'] !== (int) $conf->entity) {
-	mcp_fail(401, -32001, 'This key belongs to entity '.$key['entity'].'. Send the header "DOLAPIENTITY: '.$key['entity'].'".', $wwwAuth);
+	mcp_fail(401, -32001, 'This key belongs to entity '.$key['entity'].'. Send the header "DOLAPIENTITY: '.$key['entity'].'".', $wwwAuthInvalid);
 }
 
 $fuser = new User($db);

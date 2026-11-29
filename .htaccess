@@ -3,3 +3,11 @@
 <IfModule mod_setenvif.c>
 	SetEnvIf Authorization "(.+)" HTTP_AUTHORIZATION=$1
 </IfModule>
+
+# OAuth discovery documents, relative to the module folder (the OAuth issuer).
+<IfModule mod_rewrite.c>
+	RewriteEngine On
+	RewriteRule ^\.well-known/(openid-configuration|oauth-authorization-server)/?$ oauth/metadata.php [L]
+	RewriteRule ^\.well-known/oauth-protected-resource(/.*)?$ oauth/resource.php [L]
+	RewriteRule ^mcp\.php/\.well-known/oauth-protected-resource/?$ oauth/resource.php [L]
+</IfModule>

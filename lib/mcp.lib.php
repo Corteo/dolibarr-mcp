@@ -14,7 +14,7 @@
  */
 
 if (!defined('MCP_VERSION')) {
-	define('MCP_VERSION', '0.2.0');
+	define('MCP_VERSION', '0.3.0');
 }
 
 /**

@@ -45,6 +45,8 @@ if (!$res) {
 require_once DOL_DOCUMENT_ROOT."/core/lib/admin.lib.php";
 dol_include_once('/mcp/lib/mcp.lib.php');
 dol_include_once('/mcp/class/McpKey.class.php');
+dol_include_once('/mcp/class/McpOAuth.class.php');
+dol_include_once('/mcp/lib/mcp_http.lib.php');
 
 /**
  * @var Conf $conf
@@ -61,6 +63,7 @@ if (!$user->admin) {
 
 $action = GETPOST('action', 'aZ09');
 $keyManager = new McpKey($db);
+$oauth = new McpOAuth($db);
 $newClearKey = '';
 
 /*
@@ -107,6 +110,15 @@ if ($action == 'revokekey') {
 	$action = '';
 }
 
+if ($action == 'revokeoauth') {
+	if ($oauth->revokeUserClient(GETPOSTINT('fk_user'), GETPOSTINT('fk_client'))) {
+		setEventMessages($langs->trans("McpOAuthConnectionRevoked"), null, 'mesgs');
+	} else {
+		setEventMessages($oauth->error, null, 'errors');
+	}
+	$action = '';
+}
+
 /*
  * View
  */
@@ -131,6 +143,9 @@ print '<tr class="liste_titre"><td>'.$langs->trans("McpEndpoint").'</td></tr>';
 print '<tr class="oddeven"><td>';
 print '<input type="text" class="quatrevingtpercent" readonly value="'.dol_escape_htmltag($endpoint).'" onclick="this.select()"> ';
 print '<br><span class="opacitymedium small">'.$langs->trans("McpEndpointHelp").'</span>';
+if (!getDolGlobalInt('MCP_OAUTH_DISABLED')) {
+	print '<br><span class="opacitymedium small">'.$langs->trans("McpEndpointOAuthHelp").'</span>';
+}
 print '</td></tr>';
 print '</table>';
 print '</div><br>';
@@ -145,6 +160,12 @@ print '<tr class="liste_titre"><td>'.$langs->trans("Parameter").'</td><td>'.$lan
 
 print '<tr class="oddeven"><td>'.$langs->trans("McpReadOnly").'<br><span class="opacitymedium small">'.$langs->trans("McpReadOnlyHelp").'</span></td>';
 print '<td>'.$form->selectyesno('MCP_READONLY', getDolGlobalInt('MCP_READONLY'), 1).'</td></tr>';
+
+print '<tr class="oddeven"><td>'.$langs->trans("McpOAuthEnabled").'<br><span class="opacitymedium small">'.$langs->trans("McpOAuthEnabledHelp").'</span></td>';
+print '<td>'.$form->selectyesno('MCP_OAUTH_ENABLED', getDolGlobalInt('MCP_OAUTH_DISABLED') ? 0 : 1, 1).'</td></tr>';
+
+print '<tr class="oddeven"><td>'.$langs->trans("McpOAuthAllowedRedirects").'<br><span class="opacitymedium small">'.$langs->trans("McpOAuthAllowedRedirectsHelp").'</span></td>';
+print '<td><input type="text" class="minwidth300" name="MCP_OAUTH_ALLOWED_REDIRECTS" value="'.dol_escape_htmltag(getDolGlobalString('MCP_OAUTH_ALLOWED_REDIRECTS')).'"></td></tr>';
 
 print '<tr class="oddeven"><td>'.$langs->trans("McpAllowedOrigins").'<br><span class="opacitymedium small">'.$langs->trans("McpAllowedOriginsHelp").'</span></td>';
 print '<td><input type="text" class="minwidth300" name="MCP_ALLOWED_ORIGINS" value="'.dol_escape_htmltag(getDolGlobalString('MCP_ALLOWED_ORIGINS')).'"></td></tr>';
@@ -204,6 +225,29 @@ if (empty($keys)) {
 print '</table>';
 print '</div>';
 print '</form>';
+
+// OAuth connections
+print '<br>';
+print load_fiche_titre($langs->trans("McpOAuthConnections"), '', '');
+print '<div class="div-table-responsive-no-min">';
+print '<table class="noborder centpercent">';
+print '<tr class="liste_titre"><td>'.$langs->trans("McpOAuthClient").'</td><td>'.$langs->trans("User").'</td>';
+print '<td class="center">'.$langs->trans("DateCreation").'</td><td class="center">'.$langs->trans("McpLastUse").'</td><td></td></tr>';
+$connections = $oauth->fetchConnections($conf->entity);
+foreach ($connections as $c) {
+	print '<tr class="oddeven">';
+	print '<td>'.dol_escape_htmltag($c->client_name).'</td>';
+	print '<td>'.dol_escape_htmltag($c->login).'</td>';
+	print '<td class="center">'.dol_print_date($c->datec, 'dayhour').'</td>';
+	print '<td class="center">'.($c->date_last_use ? dol_print_date($c->date_last_use, 'dayhour') : '').'</td>';
+	print '<td class="right"><a class="reposition" href="'.$_SERVER["PHP_SELF"].'?action=revokeoauth&fk_user='.((int) $c->fk_user).'&fk_client='.((int) $c->fk_client).'&token='.newToken().'">'.$langs->trans("McpRevoke").'</a></td>';
+	print '</tr>';
+}
+if (empty($connections)) {
+	print '<tr class="oddeven"><td colspan="5"><span class="opacitymedium">'.$langs->trans("McpOAuthNoConnection").'</span></td></tr>';
+}
+print '</table>';
+print '</div>';
 
 print dol_get_fiche_end();
 
