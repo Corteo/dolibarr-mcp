@@ -89,6 +89,7 @@ dol_include_once('/mcp/lib/mcp.lib.php');
 dol_include_once('/mcp/class/McpServer.class.php');
 dol_include_once('/mcp/class/McpKey.class.php');
 dol_include_once('/mcp/class/McpOAuth.class.php');
+dol_include_once('/mcp/class/McpCallLog.class.php');
 dol_include_once('/mcp/lib/mcp_http.lib.php');
 
 mcp_ensure_install($db);
@@ -246,6 +247,28 @@ $langs->setDefaultLang(empty($user->conf->MAIN_LANG_DEFAULT) ? getDolGlobalStrin
 $langs->loadLangs(array('main', 'products', 'stocks'));
 
 $context = new McpContext($db, $user, getDolGlobalInt('MCP_READONLY') == 1);
+
+// Journal of the tool calls, shown in the module setup (tab "Call log").
+$recorder = null;
+if (!getDolGlobalInt('MCP_LOG_DISABLED')) {
+	$callLog = new McpCallLog($db);
+	$authType = isset($key['fk_client']) ? 'oauth' : 'key';
+	$recorder = function ($call) use ($callLog, $user, $key, $authType, $conf) {
+		$callLog->record(array_merge($call, array(
+			'entity' => $conf->entity,
+			'fk_user' => $user->id,
+			'login' => $user->login,
+			'auth_type' => $authType,
+			'fk_key' => $authType === 'key' ? $key['rowid'] : null,
+			'fk_oauth_client' => $authType === 'oauth' ? $key['fk_client'] : null,
+			'ip' => getUserRemoteIP(),
+		)));
+		if (mt_rand(1, 100) === 1) {
+			$callLog->purge($conf->entity, getDolGlobalInt('MCP_LOG_RETENTION_DAYS', McpCallLog::DEFAULT_RETENTION_DAYS));
+		}
+	};
+}
+
 $server = new McpServer(
 	mcp_build_registry(),
 	$context,
@@ -253,7 +276,8 @@ $server = new McpServer(
 	mcp_instructions(),
 	function ($level, $message) {
 		dol_syslog($message, $level === 'error' ? LOG_ERR : LOG_INFO);
-	}
+	},
+	$recorder
 );
 
 $response = $server->handleRaw(file_get_contents('php://input'));

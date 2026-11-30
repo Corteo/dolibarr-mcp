@@ -249,6 +249,46 @@ class McpServerTest extends TestCase
 		$this->assertSame('Invalid arguments: x is not an accepted argument', $r['result']['content'][0]['text']);
 	}
 
+	public function testEveryToolCallIsRecorded()
+	{
+		$calls = array();
+		$registry = new McpToolRegistry();
+		$registry->register(new EchoTool())->register(new WriteTool())->register(new AdminOnlyTool());
+		$server = new McpServer($registry, new McpContext(null, null, true, 'tester'), '1', '', null, function ($call) use (&$calls) {
+			$calls[] = $call;
+		});
+		$this->call($server, 'tools/call', array('name' => 'echo', 'arguments' => array('text' => 'ab')));
+		$this->call($server, 'tools/call', array('name' => 'echo', 'arguments' => array('text' => 'fail')));
+		$this->call($server, 'tools/call', array('name' => 'echo', 'arguments' => array('text' => 'crash')));
+		$this->call($server, 'tools/call', array('name' => 'echo', 'arguments' => array()));
+		$this->call($server, 'tools/call', array('name' => 'write', 'arguments' => array('text' => 'x')));
+		$this->call($server, 'tools/call', array('name' => 'admin_only', 'arguments' => array('text' => 'x')));
+		$this->call($server, 'tools/call', array('name' => 'nope'));
+		$this->call($server, 'tools/list');
+
+		$this->assertCount(7, $calls);
+		$this->assertSame(array('ok', 'error', 'failure', 'invalid', 'denied', 'denied', 'invalid'), array_column($calls, 'outcome'));
+		$this->assertSame(array('echo', 'echo', 'echo', 'echo', 'write', 'admin_only', 'nope'), array_column($calls, 'tool'));
+		$this->assertSame(array('text' => 'ab'), $calls[0]['arguments']);
+		$this->assertSame('', $calls[0]['message']);
+		$this->assertSame('Asked to fail', $calls[1]['message']);
+		$this->assertSame('secret detail', $calls[2]['message']);
+		$this->assertFalse($calls[0]['is_write']);
+		$this->assertTrue($calls[4]['is_write']);
+		$this->assertIsInt($calls[0]['duration_ms']);
+	}
+
+	public function testRecorderFailureDoesNotBreakTheCall()
+	{
+		$registry = new McpToolRegistry();
+		$registry->register(new EchoTool());
+		$server = new McpServer($registry, new McpContext(), '1', '', null, function ($call) {
+			throw new RuntimeException('journal down');
+		});
+		$r = $this->call($server, 'tools/call', array('name' => 'echo', 'arguments' => array('text' => 'ab')));
+		$this->assertFalse($r['result']['isError']);
+	}
+
 	public function testEmptyPropertiesAreEncodedAsObject()
 	{
 		$tool = new DolibarrLessTool();
