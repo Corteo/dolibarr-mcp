@@ -220,7 +220,7 @@ class McpSalesHelper
 				$res = $doc->addline($desc, $puHt, $qty, $vat, $lt1, $lt2, $productId, $discount, $priceBase, $puTtc, $infoBits, $type, -1, 0, 0, 0, '', '', '', '', array(), $unit);
 			}
 			if ($res <= 0) {
-				throw new McpToolException($n.': line not added: '.McpProductHelper::errorOf($propal));
+				throw new McpToolException($n.': line not added: '.McpProductHelper::errorOf($doc));
 			}
 		}
 		return $warnings;

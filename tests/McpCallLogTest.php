@@ -19,7 +19,7 @@ class McpCallLogTest extends TestCase
 	public function testArgumentsAreCompactJson()
 	{
 		$this->assertSame('{"ref":"PRÉ-1","qty":2}', McpCallLog::encodeArguments(array('ref' => 'PRÉ-1', 'qty' => 2)));
-		$this->assertSame('[]', McpCallLog::encodeArguments(array()));
+		$this->assertSame('{}', McpCallLog::encodeArguments(array()));
 	}
 
 	public function testLongArgumentsAreCut()

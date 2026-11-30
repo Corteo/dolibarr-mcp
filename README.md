@@ -2,7 +2,7 @@
 
 Module Dolibarr qui expose un serveur **MCP** (Model Context Protocol). Un assistant IA comme Claude peut ainsi lire et modifier les données de Dolibarr avec les droits d'un utilisateur Dolibarr.
 
-> Statut : phases 1 à 4, phase 5 en cours (tiers, contacts, devis, commandes et factures faits ; reste le paquet zip et DoliStore). Le serveur lit et modifie les produits, les prix, les stocks, les catégories, les tiers, les contacts, les devis, les commandes et les factures clients (avec les paiements), et se connecte à claude.ai par OAuth.
+> Statut : phases 1 à 4, phase 5 en cours (tiers, contacts, devis, commandes, factures clients et fournisseurs faits ; reste le paquet zip et DoliStore). Le serveur lit et modifie les produits, les prix, les stocks, les catégories, les tiers, les contacts, les devis, les commandes les factures clients et les factures fournisseurs (avec les paiements), et se connecte à claude.ai par OAuth.
 
 ## Outils
 
@@ -46,8 +46,15 @@ Module Dolibarr qui expose un serveur **MCP** (Model Context Protocol). Un assis
 | `facture_supprimer_ligne` ✏️ | Retire une ligne d'un brouillon | Créer les factures |
 | `facture_valider` ✏️ | Valide un brouillon : numéro définitif, échéance, sortie de stock si Dolibarr est réglé ainsi, PDF | Valider les factures |
 | `facture_enregistrer_paiement` ✏️ | Enregistre un règlement client (montant, date, mode, compte bancaire, référence) ; classe payée quand tout est réglé | Saisir les règlements |
+| `factures_fournisseurs_rechercher` | Recherche les factures fournisseurs par réf., n° du fournisseur, libellé ou fournisseur ; filtre par fournisseur, n° exact, statut, en retard et dates | Lire les factures fournisseurs + lire les tiers |
+| `facture_fournisseur_lire` | Facture fournisseur complète : fournisseur, n° du fournisseur, dates, échéance, statut, payé et reste à payer, paiements, totaux, notes et lignes | Lire les factures fournisseurs + lire les tiers |
+| `facture_fournisseur_creer` ✏️ | Enregistre une facture reçue en brouillon avec ses lignes (produit au prix d'achat du fournisseur, ou ligne libre) ; refuse un n° déjà saisi pour ce fournisseur et signale un écart avec le total imprimé | Créer les factures fournisseurs |
+| `facture_fournisseur_ajouter_lignes` ✏️ | Ajoute des lignes à un brouillon (toutes ou aucune) | Créer les factures fournisseurs |
+| `facture_fournisseur_supprimer_ligne` ✏️ | Retire une ligne d'un brouillon | Créer les factures fournisseurs |
+| `facture_fournisseur_valider` ✏️ | Valide un brouillon : réf. définitive, entrée en stock si Dolibarr est réglé ainsi, PDF | Valider les factures fournisseurs |
+| `facture_fournisseur_enregistrer_paiement` ✏️ | Enregistre un règlement au fournisseur (montant, date, mode, compte bancaire débité, référence) ; classe payée quand tout est réglé | Créer les factures fournisseurs |
 
-Un outil n'apparaît que si l'utilisateur a le droit correspondant et que le module Dolibarr est activé. Les outils ✏️ modifient les données : ils sont masqués et refusés en mode lecture seule, et ils passent par les fonctions de Dolibarr (contrôles, déclencheurs, historique des prix, mouvements de stock), comme une saisie à l'écran. Comme dans Dolibarr, un utilisateur sans le droit de voir tous les tiers ne voit que ceux dont il est commercial, et seulement leurs devis, commandes et factures. Les prix minimum des produits sont respectés sur les lignes de devis, de commande et de facture, sauf pour qui a le droit de les ignorer.
+Un outil n'apparaît que si l'utilisateur a le droit correspondant et que le module Dolibarr est activé. Les outils ✏️ modifient les données : ils sont masqués et refusés en mode lecture seule, et ils passent par les fonctions de Dolibarr (contrôles, déclencheurs, historique des prix, mouvements de stock), comme une saisie à l'écran. Comme dans Dolibarr, un utilisateur sans le droit de voir tous les tiers ne voit que ceux dont il est commercial, et seulement leurs devis, commandes et factures (clients et fournisseurs). Les prix minimum des produits sont respectés sur les lignes de devis, de commande et de facture, sauf pour qui a le droit de les ignorer.
 
 Chaque appel d'outil est enregistré dans l'onglet **Journal des appels** de la configuration du module : date, utilisateur, outil, paramètres, résultat (réussi, refusé par Dolibarr, non autorisé…), connexion (clé ou OAuth) et durée. Le journal peut être désactivé, et les appels de plus de 90 jours (durée réglable) sont supprimés automatiquement.
 

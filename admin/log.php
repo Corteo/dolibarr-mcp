@@ -113,8 +113,9 @@ if ($action == 'clear') {
 
 if (getDolGlobalInt('MCP_LOG_DISABLED')) {
 	print '<div class="warning">'.$langs->trans("McpLogDisabledWarning").'</div><br>';
+} else {
+	print '<span class="opacitymedium">'.$langs->trans("McpLogIntro", getDolGlobalInt('MCP_LOG_RETENTION_DAYS', McpCallLog::DEFAULT_RETENTION_DAYS)).'</span><br><br>';
 }
-print '<span class="opacitymedium">'.$langs->trans("McpLogIntro", getDolGlobalInt('MCP_LOG_RETENTION_DAYS', McpCallLog::DEFAULT_RETENTION_DAYS)).'</span><br><br>';
 
 $filters = array('fk_user' => $filterUser, 'tool' => $filterTool, 'outcome' => $filterOutcome, 'write_only' => $filterWrite);
 $data = $log->fetchPage($conf->entity, $filters, $limit, $offset);

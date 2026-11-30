@@ -71,7 +71,9 @@ class ToolDefinitionsTest extends TestCase
 			'produit_supprimer', 'tiers_creer', 'tiers_modifier', 'contact_creer', 'contact_modifier',
 			'devis_creer', 'devis_ajouter_lignes', 'devis_supprimer_ligne', 'devis_valider', 'devis_cloturer',
 			'commande_creer', 'commande_ajouter_lignes', 'commande_supprimer_ligne', 'commande_valider',
-			'facture_creer', 'facture_ajouter_lignes', 'facture_supprimer_ligne', 'facture_valider', 'facture_enregistrer_paiement');
+			'facture_creer', 'facture_ajouter_lignes', 'facture_supprimer_ligne', 'facture_valider', 'facture_enregistrer_paiement',
+			'facture_fournisseur_creer', 'facture_fournisseur_ajouter_lignes', 'facture_fournisseur_supprimer_ligne', 'facture_fournisseur_valider',
+			'facture_fournisseur_enregistrer_paiement');
 		foreach ($this->tools() as $tool) {
 			$def = $tool->definition();
 			$isWrite = in_array($def['name'], $write, true);
