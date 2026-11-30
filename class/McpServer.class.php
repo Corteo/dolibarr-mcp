@@ -46,15 +46,20 @@ class McpServer
 	/** @var callable|null  function (string $level, string $message): void */
 	private $logger;
 
+	/** @var callable|null  function (array $call): void, called after each tools/call */
+	private $recorder;
+
 	/**
 	 * @param McpToolRegistry $registry      Registered tools
 	 * @param McpContext      $context       Caller context (user, db, read-only flag)
 	 * @param string          $serverVersion Version reported in serverInfo
 	 * @param string          $instructions  Instructions sent to the client at initialization
 	 * @param callable|null   $logger        Optional logger
+	 * @param callable|null   $recorder      Optional journal of tool calls: receives tool, is_write, arguments, outcome, message, duration_ms
 	 */
-	public function __construct(McpToolRegistry $registry, McpContext $context, $serverVersion = '0.0.0', $instructions = '', $logger = null)
+	public function __construct(McpToolRegistry $registry, McpContext $context, $serverVersion = '0.0.0', $instructions = '', $logger = null, $recorder = null)
 	{
+		$this->recorder = $recorder;
 		$this->registry = $registry;
 		$this->context = $context;
 		$this->serverVersion = $serverVersion;
@@ -184,51 +189,80 @@ class McpServer
 	 */
 	private function callTool($id, array $params)
 	{
+		$start = microtime(true);
+		list($response, $outcome, $message, $tool) = $this->runTool($id, $params);
+		if ($this->recorder) {
+			$name = isset($params['name']) && is_string($params['name']) ? $params['name'] : '';
+			try {
+				call_user_func($this->recorder, array(
+					'tool' => $name !== '' ? $name : '?',
+					'is_write' => $tool ? $tool->isWrite() : false,
+					'arguments' => (isset($params['arguments']) && is_array($params['arguments'])) ? $params['arguments'] : array(),
+					'outcome' => $outcome,
+					'message' => $message,
+					'duration_ms' => (int) round((microtime(true) - $start) * 1000),
+				));
+			} catch (Throwable $e) {
+				$this->log('error', 'MCP journal failed: '.$e->getMessage());
+			}
+		}
+		return $response;
+	}
+
+	/**
+	 * Run a tool call.
+	 *
+	 * @param  string|int $id     Request id
+	 * @param  array      $params tools/call params
+	 * @return array              array(response, outcome, message, McpTool|null)
+	 */
+	private function runTool($id, array $params)
+	{
 		$name = isset($params['name']) ? $params['name'] : null;
 		if (!is_string($name) || $name === '') {
-			return $this->error($id, self::INVALID_PARAMS, 'Invalid params: tool name is missing');
+			return array($this->error($id, self::INVALID_PARAMS, 'Invalid params: tool name is missing'), 'invalid', 'Tool name is missing', null);
 		}
 
 		$tool = $this->registry->get($name);
 		if ($tool === null) {
-			return $this->error($id, self::INVALID_PARAMS, 'Unknown tool: '.$name);
+			return array($this->error($id, self::INVALID_PARAMS, 'Unknown tool: '.$name), 'invalid', 'Unknown tool', null);
 		}
 
 		$arguments = isset($params['arguments']) ? $params['arguments'] : array();
 		if (!is_array($arguments)) {
-			return $this->error($id, self::INVALID_PARAMS, 'Invalid params: arguments must be an object');
+			return array($this->error($id, self::INVALID_PARAMS, 'Invalid params: arguments must be an object'), 'invalid', 'Arguments must be an object', $tool);
 		}
 
 		if ($tool->isWrite() && $this->context->readOnly) {
-			return $this->result($id, $this->toolError('The MCP server is in read-only mode: '.$name.' is disabled. An administrator can change this in the module setup.'));
+			return array($this->result($id, $this->toolError('The MCP server is in read-only mode: '.$name.' is disabled. An administrator can change this in the module setup.')), 'denied', 'Read-only mode', $tool);
 		}
 		if (!$tool->isAllowed($this->context)) {
-			return $this->result($id, $this->toolError('Permission denied: your Dolibarr user is not allowed to use '.$name.'.'));
+			return array($this->result($id, $this->toolError('Permission denied: your Dolibarr user is not allowed to use '.$name.'.')), 'denied', 'Permission denied', $tool);
 		}
 
 		$errors = McpSchemaValidator::validate($arguments, $tool->inputSchema());
 		if (!empty($errors)) {
-			return $this->result($id, $this->toolError('Invalid arguments: '.implode('; ', $errors)));
+			return array($this->result($id, $this->toolError('Invalid arguments: '.implode('; ', $errors))), 'invalid', implode('; ', $errors), $tool);
 		}
 
 		try {
 			$data = $tool->execute($arguments, $this->context);
 		} catch (McpToolException $e) {
-			return $this->result($id, $this->toolError($e->getMessage()));
+			return array($this->result($id, $this->toolError($e->getMessage())), 'error', $e->getMessage(), $tool);
 		} catch (Throwable $e) {
 			$this->log('error', 'MCP tool '.$name.' failed: '.$e->getMessage());
-			return $this->result($id, $this->toolError('The tool '.$name.' failed with an unexpected error. See the Dolibarr logs.'));
+			return array($this->result($id, $this->toolError('The tool '.$name.' failed with an unexpected error. See the Dolibarr logs.')), 'failure', $e->getMessage(), $tool);
 		}
 
 		$this->log('info', 'MCP tool '.$name.' called by '.$this->context->userLogin);
 
-		return $this->result($id, array(
+		return array($this->result($id, array(
 			'content' => array(
 				array('type' => 'text', 'text' => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT)),
 			),
 			'structuredContent' => (object) $data,
 			'isError' => false,
-		));
+		)), 'ok', '', $tool);
 	}
 
 	/**

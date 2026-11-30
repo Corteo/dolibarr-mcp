@@ -14,7 +14,7 @@
  */
 
 if (!defined('MCP_VERSION')) {
-	define('MCP_VERSION', '0.8.0');
+	define('MCP_VERSION', '0.9.0');
 }
 
 /**
@@ -134,6 +134,11 @@ function mcpAdminPrepareHead()
 	$head[$h][0] = dol_buildpath("/mcp/admin/setup.php", 1);
 	$head[$h][1] = $langs->trans("Settings");
 	$head[$h][2] = 'settings';
+	$h++;
+
+	$head[$h][0] = dol_buildpath("/mcp/admin/log.php", 1);
+	$head[$h][1] = $langs->trans("McpCallLog");
+	$head[$h][2] = 'log';
 	$h++;
 
 	return $head;

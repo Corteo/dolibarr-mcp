@@ -47,6 +47,7 @@ dol_include_once('/mcp/lib/mcp.lib.php');
 mcp_ensure_install($db);
 dol_include_once('/mcp/class/McpKey.class.php');
 dol_include_once('/mcp/class/McpOAuth.class.php');
+dol_include_once('/mcp/class/McpCallLog.class.php');
 dol_include_once('/mcp/lib/mcp_http.lib.php');
 
 /**
@@ -77,6 +78,19 @@ if ($action == 'setoptions') {
 		$error++;
 	}
 	if (dolibarr_set_const($db, 'MCP_ALLOWED_ORIGINS', GETPOST('MCP_ALLOWED_ORIGINS', 'alphanohtml'), 'chaine', 0, '', $conf->entity) < 0) {
+		$error++;
+	}
+	if (dolibarr_set_const($db, 'MCP_OAUTH_DISABLED', GETPOSTINT('MCP_OAUTH_ENABLED') ? '0' : '1', 'chaine', 0, '', $conf->entity) < 0) {
+		$error++;
+	}
+	if (dolibarr_set_const($db, 'MCP_OAUTH_ALLOWED_REDIRECTS', GETPOST('MCP_OAUTH_ALLOWED_REDIRECTS', 'alphanohtml'), 'chaine', 0, '', $conf->entity) < 0) {
+		$error++;
+	}
+	if (dolibarr_set_const($db, 'MCP_LOG_DISABLED', GETPOSTINT('MCP_LOG_ENABLED') ? '0' : '1', 'chaine', 0, '', $conf->entity) < 0) {
+		$error++;
+	}
+	$retention = GETPOSTINT('MCP_LOG_RETENTION_DAYS');
+	if (dolibarr_set_const($db, 'MCP_LOG_RETENTION_DAYS', (string) max(1, $retention), 'chaine', 0, '', $conf->entity) < 0) {
 		$error++;
 	}
 	if ($error) {
@@ -171,6 +185,12 @@ print '<td><input type="text" class="minwidth300" name="MCP_OAUTH_ALLOWED_REDIRE
 
 print '<tr class="oddeven"><td>'.$langs->trans("McpAllowedOrigins").'<br><span class="opacitymedium small">'.$langs->trans("McpAllowedOriginsHelp").'</span></td>';
 print '<td><input type="text" class="minwidth300" name="MCP_ALLOWED_ORIGINS" value="'.dol_escape_htmltag(getDolGlobalString('MCP_ALLOWED_ORIGINS')).'"></td></tr>';
+
+print '<tr class="oddeven"><td>'.$langs->trans("McpLogEnabled").'<br><span class="opacitymedium small">'.$langs->trans("McpLogEnabledHelp").'</span></td>';
+print '<td>'.$form->selectyesno('MCP_LOG_ENABLED', getDolGlobalInt('MCP_LOG_DISABLED') ? 0 : 1, 1).'</td></tr>';
+
+print '<tr class="oddeven"><td>'.$langs->trans("McpLogRetention").'<br><span class="opacitymedium small">'.$langs->trans("McpLogRetentionHelp").'</span></td>';
+print '<td><input type="number" min="1" class="width75" name="MCP_LOG_RETENTION_DAYS" value="'.((int) getDolGlobalInt('MCP_LOG_RETENTION_DAYS', McpCallLog::DEFAULT_RETENTION_DAYS)).'"> '.$langs->trans("days").'</td></tr>';
 
 print '</table>';
 print '</div>';

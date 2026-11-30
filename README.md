@@ -49,6 +49,8 @@ Module Dolibarr qui expose un serveur **MCP** (Model Context Protocol). Un assis
 
 Un outil n'apparaît que si l'utilisateur a le droit correspondant et que le module Dolibarr est activé. Les outils ✏️ modifient les données : ils sont masqués et refusés en mode lecture seule, et ils passent par les fonctions de Dolibarr (contrôles, déclencheurs, historique des prix, mouvements de stock), comme une saisie à l'écran. Comme dans Dolibarr, un utilisateur sans le droit de voir tous les tiers ne voit que ceux dont il est commercial, et seulement leurs devis, commandes et factures. Les prix minimum des produits sont respectés sur les lignes de devis, de commande et de facture, sauf pour qui a le droit de les ignorer.
 
+Chaque appel d'outil est enregistré dans l'onglet **Journal des appels** de la configuration du module : date, utilisateur, outil, paramètres, résultat (réussi, refusé par Dolibarr, non autorisé…), connexion (clé ou OAuth) et durée. Le journal peut être désactivé, et les appels de plus de 90 jours (durée réglable) sont supprimés automatiquement.
+
 ## Compatibilité
 
 - Dolibarr 20 et plus (développé et testé sur 24.0.4)
