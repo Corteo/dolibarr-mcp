@@ -390,6 +390,12 @@ class McpSupplierInvoiceHelper
 			}
 			if (isset($line['vat_rate'])) {
 				McpProductHelper::checkVatRate($context, $vat);
+			} else {
+				try {
+					McpProductHelper::checkVatRate($context, $vat);
+				} catch (McpToolException $e) {
+					$warnings[] = $n.': the default VAT rate '.$vat.' % (from the supplier country) is not a rate of your company country. Check it against the invoice and give vat_rate.';
+				}
 			}
 
 			$lt1 = get_localtax($vat, 1, $mysoc, $f->thirdparty, $npr);
