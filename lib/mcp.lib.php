@@ -14,7 +14,7 @@
  */
 
 if (!defined('MCP_VERSION')) {
-	define('MCP_VERSION', '0.9.0');
+	define('MCP_VERSION', '0.10.0');
 }
 
 /**
@@ -64,6 +64,13 @@ function mcp_build_registry()
 	require_once __DIR__.'/../class/tools/FactureSupprimerLigneTool.class.php';
 	require_once __DIR__.'/../class/tools/FactureValiderTool.class.php';
 	require_once __DIR__.'/../class/tools/FactureEnregistrerPaiementTool.class.php';
+	require_once __DIR__.'/../class/tools/FacturesFournisseursRechercherTool.class.php';
+	require_once __DIR__.'/../class/tools/FactureFournisseurLireTool.class.php';
+	require_once __DIR__.'/../class/tools/FactureFournisseurCreerTool.class.php';
+	require_once __DIR__.'/../class/tools/FactureFournisseurAjouterLignesTool.class.php';
+	require_once __DIR__.'/../class/tools/FactureFournisseurSupprimerLigneTool.class.php';
+	require_once __DIR__.'/../class/tools/FactureFournisseurValiderTool.class.php';
+	require_once __DIR__.'/../class/tools/FactureFournisseurEnregistrerPaiementTool.class.php';
 
 	$registry = new McpToolRegistry();
 	$registry->register(new DolibarrInfoTool())
@@ -103,7 +110,14 @@ function mcp_build_registry()
 		->register(new FactureAjouterLignesTool())
 		->register(new FactureSupprimerLigneTool())
 		->register(new FactureValiderTool())
-		->register(new FactureEnregistrerPaiementTool());
+		->register(new FactureEnregistrerPaiementTool())
+		->register(new FacturesFournisseursRechercherTool())
+		->register(new FactureFournisseurLireTool())
+		->register(new FactureFournisseurCreerTool())
+		->register(new FactureFournisseurAjouterLignesTool())
+		->register(new FactureFournisseurSupprimerLigneTool())
+		->register(new FactureFournisseurValiderTool())
+		->register(new FactureFournisseurEnregistrerPaiementTool());
 
 	return $registry;
 }

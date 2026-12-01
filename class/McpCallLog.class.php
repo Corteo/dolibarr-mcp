@@ -47,7 +47,7 @@ class McpCallLog
 	 */
 	public static function encodeArguments(array $arguments, $max = 4000)
 	{
-		$json = json_encode($arguments, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+		$json = $arguments ? json_encode($arguments, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '{}';
 		if ($json === false) {
 			return '';
 		}
