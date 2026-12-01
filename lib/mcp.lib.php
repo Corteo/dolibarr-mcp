@@ -71,6 +71,8 @@ function mcp_build_registry()
 	require_once __DIR__.'/../class/tools/FactureFournisseurSupprimerLigneTool.class.php';
 	require_once __DIR__.'/../class/tools/FactureFournisseurValiderTool.class.php';
 	require_once __DIR__.'/../class/tools/FactureFournisseurEnregistrerPaiementTool.class.php';
+	require_once __DIR__.'/../class/tools/VentesAnalyserTool.class.php';
+	require_once __DIR__.'/../class/tools/ImpayesAnalyserTool.class.php';
 
 	$registry = new McpToolRegistry();
 	$registry->register(new DolibarrInfoTool())
@@ -117,7 +119,9 @@ function mcp_build_registry()
 		->register(new FactureFournisseurAjouterLignesTool())
 		->register(new FactureFournisseurSupprimerLigneTool())
 		->register(new FactureFournisseurValiderTool())
-		->register(new FactureFournisseurEnregistrerPaiementTool());
+		->register(new FactureFournisseurEnregistrerPaiementTool())
+		->register(new VentesAnalyserTool())
+		->register(new ImpayesAnalyserTool());
 
 	return $registry;
 }
