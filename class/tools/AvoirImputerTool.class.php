@@ -119,9 +119,10 @@ class AvoirImputerTool extends McpTool
 		$db->commit();
 
 		$cn->fetch($cn->id);
+		$cn->fetch_thirdparty();
 		$left = $this->discounts($db, $cn->id, true);
 		$result = array(
-			'credit_note' => array('id' => (int) $cn->id, 'ref' => $cn->ref, 'total_incl_tax' => (float) $cn->total_ttc, 'status' => McpInvoiceHelper::statusCode($cn->status)),
+			'credit_note' => array('id' => (int) $cn->id, 'ref' => $cn->ref, 'total_incl_tax' => (float) $cn->total_ttc, 'status' => (int) $cn->status === Facture::STATUS_CLOSED ? 'settled' : McpInvoiceHelper::statusCode($cn->status)),
 			'thirdparty' => array('id' => (int) $cn->socid, 'name' => is_object($cn->thirdparty) ? $cn->thirdparty->name : null),
 		);
 		if ($target) {

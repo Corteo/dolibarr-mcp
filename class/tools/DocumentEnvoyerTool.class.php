@@ -456,6 +456,10 @@ class DocumentEnvoyerTool extends McpTool
 		$subject = make_substitutions($subject, $substit, $outputlangs);
 		$message = make_substitutions($message, $substit, $outputlangs);
 		$message = preg_replace(array('/^(<br>)+/', '/^\n+/'), '', $message);
+		if (!dol_textishtml($message)) {
+			// Plain text: the texts of Dolibarr may hold HTML entities (e.g. &amp; in the payment link) that the browser decodes in the web form.
+			$message = dol_html_entity_decode($message, ENT_QUOTES | ENT_HTML5);
+		}
 		if (method_exists($object, 'makeSubstitution')) {
 			$subject = $object->makeSubstitution($subject);
 			$message = $object->makeSubstitution($message);

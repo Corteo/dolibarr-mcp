@@ -75,6 +75,7 @@ class ImpayesAnalyserTool extends McpTool
 	 */
 	public function execute(array $arguments, McpContext $context)
 	{
+		require_once DOL_DOCUMENT_ROOT.'/core/lib/date.lib.php';
 		$db = $context->db;
 		$side = isset($arguments['side']) ? $arguments['side'] : 'customer';
 		$limit = isset($arguments['limit']) ? (int) $arguments['limit'] : 20;

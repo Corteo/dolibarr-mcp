@@ -220,6 +220,19 @@ class VentesAnalyserTool extends McpTool
 		if ($byLine) {
 			$notes[] = 'Computed from the invoice lines: invoice-level discounts given as separate lines are included, quantities of credit notes count negative.';
 		}
+		if ($margins) {
+			$sql = "SELECT COUNT(d.rowid) as nb FROM ".$db->prefix()."facture as f INNER JOIN ".$db->prefix()."societe as s ON s.rowid = f.fk_soc";
+			$sql .= " INNER JOIN ".$db->prefix()."facturedet as d ON d.fk_facture = f.rowid";
+			$sql .= " WHERE f.fk_statut IN (1, 2) AND f.type IN (".implode(',', array_map('intval', $types)).")".McpInvoiceHelper::visibilitySql($context);
+			$sql .= " AND d.product_type IN (0, 1) AND d.total_ht <> 0 AND (d.buy_price_ht IS NULL OR d.buy_price_ht = 0)";
+			$sql .= !empty($arguments['thirdparty_id']) ? " AND f.fk_soc = ".((int) $arguments['thirdparty_id']) : '';
+			$sql .= $productId > 0 ? " AND d.fk_product = ".$productId : '';
+			$resql = $db->query($sql.$range($from, $to));
+			$obj = $resql ? $db->fetch_object($resql) : null;
+			if ($obj && (int) $obj->nb > 0) {
+				$notes[] = ((int) $obj->nb).' invoice line(s) have no buying price: their whole amount counts as margin. Set the cost price of the products, or the buying price on the lines.';
+			}
+		}
 		if (!$margins) {
 			$notes[] = isModEnabled('margin') ? 'Margins are hidden: your Dolibarr user may not see them.' : 'Margins need the Margins module.';
 		}

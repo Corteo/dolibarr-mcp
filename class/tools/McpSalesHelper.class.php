@@ -214,10 +214,11 @@ class McpSalesHelper
 			$infoBits = $npr ? 1 : 0;
 			$lt1 = get_localtax($vat, 1, $doc->thirdparty, $mysoc, $npr);
 			$lt2 = get_localtax($vat, 2, $doc->thirdparty, $mysoc, $npr);
+			// The buying price is passed as '' so that Dolibarr sets it from the product as configured in the Margins module (defineBuyPrice).
 			if ($doc->element === 'facture') {
-				$res = $doc->addline($desc, $puHt, $qty, $vat, $lt1, $lt2, $productId, $discount, '', '', 0, $infoBits, 0, $priceBase, $puTtc, $type, -1, 0, '', 0, 0, null, 0, '', array(), 100, 0, $unit);
+				$res = $doc->addline($desc, $puHt, $qty, $vat, $lt1, $lt2, $productId, $discount, '', '', 0, $infoBits, 0, $priceBase, $puTtc, $type, -1, 0, '', 0, 0, null, '', '', array(), 100, 0, $unit);
 			} elseif ($doc->element === 'commande') {
-				$res = $doc->addline($desc, $puHt, $qty, $vat, $lt1, $lt2, $productId, $discount, $infoBits, 0, $priceBase, $puTtc, '', '', $type, -1, 0, 0, null, 0, '', array(), $unit);
+				$res = $doc->addline($desc, $puHt, $qty, $vat, $lt1, $lt2, $productId, $discount, $infoBits, 0, $priceBase, $puTtc, '', '', $type, -1, 0, 0, null, '', '', array(), $unit);
 			} else {
 				$res = $doc->addline($desc, $puHt, $qty, $vat, $lt1, $lt2, $productId, $discount, $priceBase, $puTtc, $infoBits, $type, -1, 0, 0, 0, '', '', '', '', array(), $unit);
 			}

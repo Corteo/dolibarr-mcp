@@ -84,6 +84,7 @@ class AvoirCreerTool extends McpTool
 	public function execute(array $arguments, McpContext $context)
 	{
 		global $langs, $mysoc;
+		require_once DOL_DOCUMENT_ROOT.'/core/lib/date.lib.php';
 		$db = $context->db;
 		$mode = isset($arguments['mode']) ? $arguments['mode'] : 'all_lines';
 		$lines = isset($arguments['lines']) ? $arguments['lines'] : array();

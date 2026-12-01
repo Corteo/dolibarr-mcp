@@ -204,7 +204,7 @@ class McpDocumentHelper
 		}
 		$main = self::mainFile($object, $kind);
 		$files = array();
-		foreach (dol_dir_list($root.'/'.$rel, 'files', 0, '', '(\.meta|_preview.*\.png)$', 'date', SORT_DESC) as $file) {
+		foreach (dol_dir_list($root.'/'.$rel, 'files', 0, '', '(\.meta|_preview.*\.png)$', 'date', SORT_DESC, 1) as $file) {
 			$files[] = array(
 				'name' => $file['name'],
 				'size_bytes' => (int) $file['size'],
@@ -357,7 +357,9 @@ class McpDocumentHelper
 			if ($obj->module && !isModEnabled($obj->module)) {
 				continue;
 			}
-			$list[] = array_filter(array('id' => (int) $obj->rowid, 'label' => $obj->label, 'lang' => $obj->lang, 'subject' => $obj->topic), function ($v) {
+			$reg = array();
+			$label = preg_match('/^\((.*)\)$/', $obj->label, $reg) ? $GLOBALS['langs']->transnoentitiesnoconv($reg[1]) : $obj->label;
+			$list[] = array_filter(array('id' => (int) $obj->rowid, 'label' => $label, 'lang' => $obj->lang, 'subject' => $obj->topic), function ($v) {
 				return $v !== null && $v !== '';
 			});
 		}
