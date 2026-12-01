@@ -34,9 +34,9 @@ Le module utilise provisoirement le numéro `436500` (`core/modules/modMcp.class
 
 **Long description:**
 
-This module turns Dolibarr into an MCP (Model Context Protocol) server. An AI assistant such as Claude (claude.ai, Claude Desktop, Claude Code) or any MCP client can then work in Dolibarr for you, in plain language: find a product and its stock, create a customer, prepare a proposal, turn it into an order and an invoice, record a payment, enter a supplier invoice received by email…
+This module turns Dolibarr into an MCP (Model Context Protocol) server. An AI assistant such as Claude (claude.ai, Claude Desktop, Claude Code) or any MCP client can then work in Dolibarr for you, in plain language: find a product and its stock, create a customer, prepare a proposal, turn it into an order and an invoice, record a payment, send an invoice by email, issue a credit note, enter a supplier invoice received by email, see the turnover of the month and who is late paying…
 
-- 45 tools: products, prices, stock, categories, thirdparties, contacts, proposals, customer orders, customer invoices and payments, supplier invoices and payments.
+- 52 tools: products, prices, stock, categories, thirdparties, contacts, proposals, customer orders, customer invoices, credit notes and payments, supplier invoices and payments, sales and unpaid invoice figures, PDF and sending by email.
 - Every action goes through the Dolibarr functions and permissions, like an entry on screen: numbering, triggers, PDF, stock movements, sales representative visibility, minimum prices.
 - Read-only mode by default; write tools ask the assistant to get your confirmation first.
 - claude.ai connector in three clicks with the built-in OAuth 2.1 server (PKCE, token rotation), or access keys for other MCP clients.
@@ -51,9 +51,9 @@ This module turns Dolibarr into an MCP (Model Context Protocol) server. An AI as
 
 **Description longue :**
 
-Ce module fait de Dolibarr un serveur MCP (Model Context Protocol). Un assistant IA comme Claude (claude.ai, Claude Desktop, Claude Code) ou tout client MCP peut alors travailler dans Dolibarr pour vous, en langage courant : retrouver un produit et son stock, créer un client, préparer un devis, le transformer en commande puis en facture, enregistrer un règlement, saisir une facture fournisseur reçue par email…
+Ce module fait de Dolibarr un serveur MCP (Model Context Protocol). Un assistant IA comme Claude (claude.ai, Claude Desktop, Claude Code) ou tout client MCP peut alors travailler dans Dolibarr pour vous, en langage courant : retrouver un produit et son stock, créer un client, préparer un devis, le transformer en commande puis en facture, enregistrer un règlement, envoyer une facture par email, faire un avoir, saisir une facture fournisseur reçue par email, voir le chiffre d'affaires du mois et qui est en retard de paiement…
 
-- 45 outils : produits, prix, stocks, catégories, tiers, contacts, devis, commandes clients, factures clients et règlements, factures fournisseurs et règlements.
+- 52 outils : produits, prix, stocks, catégories, tiers, contacts, devis, commandes clients, factures clients, avoirs et règlements, factures fournisseurs et règlements, chiffre d'affaires et impayés, PDF et envoi par email.
 - Chaque action passe par les fonctions et les droits de Dolibarr, comme une saisie à l'écran : numérotation, déclencheurs, PDF, mouvements de stock, visibilité par commercial, prix minimum.
 - Lecture seule par défaut ; les outils d'écriture demandent à l'assistant d'obtenir votre confirmation.
 - Connecteur claude.ai en trois clics grâce au serveur OAuth 2.1 intégré (PKCE, rotation des jetons), ou clés d'accès pour les autres clients MCP.

@@ -170,7 +170,7 @@ class ImpayesAnalyserTool extends McpTool
 		$result = array(
 			'side' => $side,
 			'as_of' => dol_print_date($today, '%Y-%m-%d'),
-			'currency' => getDolCurrency(),
+			'currency' => mcp_currency(),
 			'total' => array('remain' => $round(array_sum($totals)), 'invoices' => count($invoices), 'thirdparties' => count($byThirdparty)) + array_map($round, $totals),
 			'thirdparties' => $rows,
 			'has_more_thirdparties' => count($byThirdparty) > $limit,

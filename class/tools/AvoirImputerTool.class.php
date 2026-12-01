@@ -305,18 +305,7 @@ class AvoirImputerTool extends McpTool
 			}
 			$amount = (float) price2num($d->amount_ttc, 'MT');
 			if ($amount > $remain + 0.001) {
-				if (!method_exists($d, 'splitAmount')) {
-					$warnings[] = 'A part of '.price2num($amount, 'MT').' is larger than what remains to pay ('.price2num($remain, 'MT').') and this Dolibarr version cannot split it here: it stays as available credit. Split it in Dolibarr (customer card > Discounts) to use it.';
-					continue;
-				}
-				list($first, $second) = $d->splitAmount($remain, (float) price2num($amount - $remain, 'MT'));
-				$d->fk_facture_source = 0; // Delete only this record, not the other parts of the same credit note (as comm/remx.php)
-				foreach (array(array($d, 'delete'), array($first, 'create'), array($second, 'create')) as $step) {
-					if (call_user_func($step, $context->user) < 0) {
-						throw new McpToolException('Credit not split: '.McpProductHelper::errorOf($step[0]));
-					}
-				}
-				$d = $first;
+				$d = $this->split($context, $d, $remain);
 				$amount = (float) price2num($d->amount_ttc, 'MT');
 			}
 			if ($d->link_to_invoice(0, $target->id) < 0) {
@@ -332,5 +321,44 @@ class AvoirImputerTool extends McpTool
 			throw new McpToolException('Credit deducted but invoice not classified paid: '.McpProductHelper::errorOf($target));
 		}
 		return $applied;
+	}
+
+	/**
+	 * Split an unused credit in two, as the "Split" action of comm/remx.php, and return the first part.
+	 *
+	 * @param  McpContext       $context Caller context
+	 * @param  DiscountAbsolute $d       Credit to split
+	 * @param  float            $first   Amount including tax of the first part
+	 * @return DiscountAbsolute
+	 * @throws McpToolException
+	 */
+	private function split(McpContext $context, $d, $first)
+	{
+		$parts = array(new DiscountAbsolute($context->db), new DiscountAbsolute($context->db));
+		$amounts = array((float) price2num($first, 'MT'), (float) price2num($d->amount_ttc - $first, 'MT'));
+		$ratio = (float) $d->amount_ttc != 0 ? (float) $d->multicurrency_amount_ttc / (float) $d->amount_ttc : 1;
+		foreach ($parts as $i => $n) {
+			foreach (array('fk_facture_source', 'fk_facture', 'fk_facture_line', 'fk_invoice_supplier_source', 'fk_invoice_supplier', 'fk_invoice_supplier_line',
+				'description', 'fk_user', 'fk_soc', 'socid', 'discount_type', 'datec', 'tva_tx', 'vat_src_code', 'localtax1_tx', 'localtax1_type', 'localtax2_tx', 'localtax2_type') as $k) {
+				$n->$k = $d->$k;
+			}
+			$n->amount_ttc = $amounts[$i];
+			$n->amount_ht = (float) price2num($n->amount_ttc / (1 + $n->tva_tx / 100), 'MT');
+			$n->amount_tva = (float) price2num($n->amount_ttc - $n->amount_ht, 'MT');
+			$n->multicurrency_amount_ttc = (float) price2num($amounts[$i] * $ratio, 'MT');
+			$n->multicurrency_amount_ht = (float) price2num($n->multicurrency_amount_ttc / (1 + $n->tva_tx / 100), 'MT');
+			$n->multicurrency_amount_tva = (float) price2num($n->multicurrency_amount_ttc - $n->multicurrency_amount_ht, 'MT');
+		}
+		$d->fk_facture_source = 0; // Delete only this record, not the other parts of the same credit note (as comm/remx.php)
+		$d->fk_invoice_supplier_source = 0;
+		if ($d->delete($context->user) <= 0) {
+			throw new McpToolException('Credit not split: '.McpProductHelper::errorOf($d));
+		}
+		foreach ($parts as $n) {
+			if ($n->create($context->user) <= 0) {
+				throw new McpToolException('Credit not split: '.McpProductHelper::errorOf($n));
+			}
+		}
+		return $parts[0];
 	}
 }

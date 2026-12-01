@@ -22,6 +22,17 @@ class McpToolException extends Exception
 }
 
 /**
+ * Main currency of the company. getDolCurrency() only exists since Dolibarr 23.
+ *
+ * @return string ISO code, e.g. EUR
+ */
+function mcp_currency()
+{
+	global $conf;
+	return function_exists('getDolCurrency') ? getDolCurrency() : (string) $conf->currency;
+}
+
+/**
  * An MCP tool. Subclasses describe their input schema and implement execute().
  */
 abstract class McpTool

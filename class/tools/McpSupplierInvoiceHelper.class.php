@@ -269,7 +269,7 @@ class McpSupplierInvoiceHelper
 			'overdue' => $overdue ?: null,
 			'payment_term' => McpSalesHelper::dictionaryEntry($db, 'c_payment_term', $f->cond_reglement_id),
 			'payment_mode' => McpSalesHelper::dictionaryEntry($db, 'c_paiement', $f->mode_reglement_id),
-			'currency' => $f->multicurrency_code ?: getDolCurrency(),
+			'currency' => $f->multicurrency_code ?: mcp_currency(),
 			'total_excl_tax' => (float) $f->total_ht,
 			'total_vat' => (float) $f->total_tva,
 			'total_incl_tax' => (float) $f->total_ttc,

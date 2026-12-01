@@ -4,7 +4,7 @@
 
 Module Dolibarr qui expose un serveur **MCP** (Model Context Protocol). Un assistant IA comme Claude peut ainsi lire et modifier les données de Dolibarr avec les droits d'un utilisateur Dolibarr.
 
-Le serveur lit et modifie les produits, les prix, les stocks, les catégories, les tiers, les contacts, les devis, les commandes, les factures clients et les factures fournisseurs (avec les paiements), et se connecte à claude.ai par OAuth. Les changements de chaque version sont dans le [ChangeLog](ChangeLog.md).
+Le serveur lit et modifie les produits, les prix, les stocks, les catégories, les tiers, les contacts, les devis, les commandes, les factures clients, les avoirs et les factures fournisseurs (avec les paiements), donne le chiffre d'affaires et les impayés, génère les PDF et envoie les documents par email, et se connecte à claude.ai par OAuth. Les changements de chaque version sont dans le [ChangeLog](ChangeLog.md).
 
 ## Outils
 
@@ -46,8 +46,10 @@ Le serveur lit et modifie les produits, les prix, les stocks, les catégories, l
 | `facture_creer` ✏️ | Crée une facture brouillon depuis une commande validée ou un devis signé (lignes copiées et documents liés), ou pour un tiers avec ses lignes | Créer les factures (+ lire la commande ou le devis) |
 | `facture_ajouter_lignes` ✏️ | Ajoute des lignes à un brouillon (toutes ou aucune) | Créer les factures |
 | `facture_supprimer_ligne` ✏️ | Retire une ligne d'un brouillon | Créer les factures |
-| `facture_valider` ✏️ | Valide un brouillon : numéro définitif, échéance, sortie de stock si Dolibarr est réglé ainsi, PDF | Valider les factures |
-| `facture_enregistrer_paiement` ✏️ | Enregistre un règlement client (montant, date, mode, compte bancaire, référence) ; classe payée quand tout est réglé | Saisir les règlements |
+| `facture_valider` ✏️ | Valide une facture ou un avoir en brouillon : numéro définitif, échéance, mouvement de stock si Dolibarr est réglé ainsi, PDF | Valider les factures |
+| `facture_enregistrer_paiement` ✏️ | Enregistre un règlement client (montant, date, mode, compte bancaire, référence), ou le remboursement d'un avoir ; classe payée quand tout est réglé | Saisir les règlements |
+| `avoir_creer` ✏️ | Crée un avoir en brouillon qui corrige une facture validée : toutes ses lignes, le reste à payer, ou les lignes choisies (retour d'un article, geste commercial) | Créer les factures |
+| `avoir_imputer` ✏️ | Solde un avoir validé : le déduit de la facture qu'il corrige (ou d'une autre facture du client), ou le garde en crédit disponible ; un surplus reste en crédit | Créer les factures |
 | `factures_fournisseurs_rechercher` | Recherche les factures fournisseurs par réf., n° du fournisseur, libellé ou fournisseur ; filtre par fournisseur, n° exact, statut, en retard et dates | Lire les factures fournisseurs + lire les tiers |
 | `facture_fournisseur_lire` | Facture fournisseur complète : fournisseur, n° du fournisseur, dates, échéance, statut, payé et reste à payer, paiements, totaux, notes et lignes | Lire les factures fournisseurs + lire les tiers |
 | `facture_fournisseur_creer` ✏️ | Enregistre une facture reçue en brouillon avec ses lignes (produit au prix d'achat du fournisseur, ou ligne libre) ; refuse un n° déjà saisi pour ce fournisseur et signale un écart avec le total imprimé | Créer les factures fournisseurs |
@@ -55,6 +57,11 @@ Le serveur lit et modifie les produits, les prix, les stocks, les catégories, l
 | `facture_fournisseur_supprimer_ligne` ✏️ | Retire une ligne d'un brouillon | Créer les factures fournisseurs |
 | `facture_fournisseur_valider` ✏️ | Valide un brouillon : réf. définitive, entrée en stock si Dolibarr est réglé ainsi, PDF | Valider les factures fournisseurs |
 | `facture_fournisseur_enregistrer_paiement` ✏️ | Enregistre un règlement au fournisseur (montant, date, mode, compte bancaire débité, référence) ; classe payée quand tout est réglé | Créer les factures fournisseurs |
+| `ventes_analyser` | Chiffre d'affaires par mois, trimestre, année, client ou produit sur une période, comparé à l'année précédente, avec la marge si le module Marges est actif | Lire les factures (+ voir les marges) |
+| `impayes_analyser` | Balance âgée de ce que vous doivent les clients ou de ce que vous devez aux fournisseurs : par tiers et par retard (non échu, 1-30, 31-60, 61-90, plus de 90 jours) | Lire les factures ou les factures fournisseurs |
+| `documents_lister` | Fichiers d'un devis, d'une commande, d'une facture ou d'une facture fournisseur (PDF et pièces jointes) avec un lien de téléchargement, modèles PDF et modèles d'email | Lire le document |
+| `document_generer` ✏️ | Génère ou régénère le PDF, avec le modèle et la langue choisis | Créer le document |
+| `document_envoyer` ✏️ | Envoie un devis, une commande ou une facture par email avec son PDF, avec les modèles d'email, l'expéditeur et les copies de Dolibarr ; montre d'abord l'email, n'envoie qu'après confirmation ; inscrit dans l'agenda | Envoyer par email (droits avancés) ou lire le document |
 
 Un outil n'apparaît que si l'utilisateur a le droit correspondant et que le module Dolibarr est activé. Les outils ✏️ modifient les données : ils sont masqués et refusés en mode lecture seule, et ils passent par les fonctions de Dolibarr (contrôles, déclencheurs, historique des prix, mouvements de stock), comme une saisie à l'écran. Comme dans Dolibarr, un utilisateur sans le droit de voir tous les tiers ne voit que ceux dont il est commercial, et seulement leurs devis, commandes et factures (clients et fournisseurs). Les prix minimum des produits sont respectés sur les lignes de devis, de commande et de facture, sauf pour qui a le droit de les ignorer.
 
@@ -62,7 +69,7 @@ Chaque appel d'outil est enregistré dans l'onglet **Journal des appels** de la 
 
 ## Compatibilité
 
-- Dolibarr 20 et plus (développé et testé sur 24.0.4)
+- Dolibarr 20 et plus (développé sur 24.0.4, chaque outil testé sur 20.0.4, 22.0.5 et 24.0.4)
 - PHP 7.4 et plus
 
 ## Installation

@@ -214,7 +214,7 @@ class AvoirCreerTool extends McpTool
 		if ($src->module_source === 'takepos') {
 			throw new McpToolException('Invoice '.$src->ref.' comes from the point of sale (TakePOS): make the credit note there.');
 		}
-		if (!empty($src->multicurrency_code) && $src->multicurrency_code !== getDolCurrency()) {
+		if (!empty($src->multicurrency_code) && $src->multicurrency_code !== mcp_currency()) {
 			throw new McpToolException('Invoice '.$src->ref.' is in '.$src->multicurrency_code.': make its credit note in Dolibarr.');
 		}
 	}

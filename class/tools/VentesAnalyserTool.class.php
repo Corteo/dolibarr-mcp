@@ -208,7 +208,7 @@ class VentesAnalyserTool extends McpTool
 			'date_from' => $from,
 			'date_to' => $to,
 			'group_by' => $group,
-			'currency' => getDolCurrency(),
+			'currency' => mcp_currency(),
 			'total' => $totals,
 			'previous_year' => array('date_from' => $prevFrom, 'date_to' => $prevTo) + $previous,
 			'rows' => $rows,

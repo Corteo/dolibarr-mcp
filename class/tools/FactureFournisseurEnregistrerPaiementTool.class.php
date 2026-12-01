@@ -90,7 +90,7 @@ class FactureFournisseurEnregistrerPaiementTool extends McpTool
 		if (!in_array((int) $f->type, array(FactureFournisseur::TYPE_STANDARD, FactureFournisseur::TYPE_REPLACEMENT, FactureFournisseur::TYPE_DEPOSIT), true)) {
 			throw new McpToolException('Supplier invoice '.$f->ref.' is a '.McpSupplierInvoiceHelper::typeCode($f->type).': record its payment in Dolibarr.');
 		}
-		if (!empty($f->multicurrency_code) && $f->multicurrency_code !== getDolCurrency()) {
+		if (!empty($f->multicurrency_code) && $f->multicurrency_code !== mcp_currency()) {
 			throw new McpToolException('Supplier invoice '.$f->ref.' is in '.$f->multicurrency_code.': record payments in another currency in Dolibarr.');
 		}
 

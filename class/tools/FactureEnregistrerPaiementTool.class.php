@@ -91,7 +91,7 @@ class FactureEnregistrerPaiementTool extends McpTool
 		if (!$isCreditNote && !in_array((int) $f->type, array(Facture::TYPE_STANDARD, Facture::TYPE_REPLACEMENT, Facture::TYPE_DEPOSIT), true)) {
 			throw new McpToolException('Invoice '.$f->ref.' is a '.McpInvoiceHelper::typeCode($f->type).': record its payment in Dolibarr.');
 		}
-		if (!empty($f->multicurrency_code) && $f->multicurrency_code !== getDolCurrency()) {
+		if (!empty($f->multicurrency_code) && $f->multicurrency_code !== mcp_currency()) {
 			throw new McpToolException('Invoice '.$f->ref.' is in '.$f->multicurrency_code.': record payments in another currency in Dolibarr.');
 		}
 

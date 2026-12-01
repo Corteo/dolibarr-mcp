@@ -182,7 +182,8 @@ class McpSalesHelper
 					$warnings[] = $n.': '.$prod->ref.' has no selling price, the line is at 0.';
 				}
 				$priceMin = (float) $sell['price_min'];
-				$priceMinTtc = (float) $sell['price_min_ttc'];
+				// price_min_ttc is only returned since Dolibarr 21
+				$priceMinTtc = isset($sell['price_min_ttc']) ? (float) $sell['price_min_ttc'] : (float) price2num($priceMin * (1 + $vat / 100), 'MU');
 				$productDesc = $prod->description;
 				$desc = getDolGlobalInt('PRODUIT_AUTOFILL_DESC') == 0 ? dol_concatdesc($productDesc, $desc) : $desc;
 			} else {

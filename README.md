@@ -4,7 +4,7 @@
 
 Dolibarr module that exposes an **MCP** (Model Context Protocol) server. An AI assistant such as Claude can then read and change Dolibarr data with the permissions of a Dolibarr user.
 
-The server reads and changes products, prices, stock, categories, thirdparties, contacts, commercial proposals, customer orders, customer invoices and supplier invoices (with payments), and connects to claude.ai with OAuth. What changed in each version is in the [ChangeLog](ChangeLog.md).
+The server reads and changes products, prices, stock, categories, thirdparties, contacts, commercial proposals, customer orders, customer invoices, credit notes and supplier invoices (with payments), gives sales and unpaid invoice figures, generates PDFs and sends documents by email, and connects to claude.ai with OAuth. What changed in each version is in the [ChangeLog](ChangeLog.md).
 
 Tool names are in French, the language of the first users; their descriptions, read by the assistant, are in English, and the assistant answers in the user's language.
 
@@ -48,8 +48,10 @@ Tool names are in French, the language of the first users; their descriptions, r
 | `facture_creer` ✏️ | Create a draft invoice from a validated order or a signed proposal (lines copied, documents linked), or for a thirdparty with its lines | Create invoices (+ read the order or proposal) |
 | `facture_ajouter_lignes` ✏️ | Add lines to a draft (all or none) | Create invoices |
 | `facture_supprimer_ligne` ✏️ | Remove a line from a draft | Create invoices |
-| `facture_valider` ✏️ | Validate a draft: final number, due date, stock decrease when Dolibarr is set so, PDF | Validate invoices |
-| `facture_enregistrer_paiement` ✏️ | Record a customer payment (amount, date, method, bank account, reference); classified paid when nothing remains | Enter payments |
+| `facture_valider` ✏️ | Validate a draft invoice or credit note: final number, due date, stock movement when Dolibarr is set so, PDF | Validate invoices |
+| `facture_enregistrer_paiement` ✏️ | Record a customer payment (amount, date, method, bank account, reference), or the refund of a credit note; classified paid when nothing remains | Enter payments |
+| `avoir_creer` ✏️ | Create a draft credit note correcting a validated invoice: all its lines, the unpaid remainder, or chosen lines (returned item, commercial gesture) | Create invoices |
+| `avoir_imputer` ✏️ | Settle a validated credit note: deduct it from the invoice it corrects (or another one of the customer), or keep it as an available credit; a surplus stays as credit | Create invoices |
 | `factures_fournisseurs_rechercher` | Search supplier invoices by ref, supplier number, label or supplier; filter by supplier, exact number, status, overdue and dates | Read supplier invoices + thirdparties |
 | `facture_fournisseur_lire` | Full supplier invoice: supplier, supplier number, dates, due date, status, paid and remaining, payments, totals, notes and lines | Read supplier invoices + thirdparties |
 | `facture_fournisseur_creer` ✏️ | Record a received invoice as a draft with its lines (product at the supplier purchase price, or free line); refuses a number already recorded for this supplier and warns when the lines do not match the printed total | Create supplier invoices |
@@ -57,6 +59,11 @@ Tool names are in French, the language of the first users; their descriptions, r
 | `facture_fournisseur_supprimer_ligne` ✏️ | Remove a line from a draft | Create supplier invoices |
 | `facture_fournisseur_valider` ✏️ | Validate a draft: final ref, stock increase when Dolibarr is set so, PDF | Validate supplier invoices |
 | `facture_fournisseur_enregistrer_paiement` ✏️ | Record a payment to the supplier (amount, date, method, bank account debited, reference); classified paid when nothing remains | Create supplier invoices |
+| `ventes_analyser` | Sales by month, quarter, year, customer or product over a date range, compared with the year before, with the margin when the Margins module is on | Read invoices (+ see margins) |
+| `impayes_analyser` | Aged balance of what customers owe you or what you owe suppliers: by thirdparty and by lateness (not due, 1-30, 31-60, 61-90, over 90 days) | Read invoices or supplier invoices |
+| `documents_lister` | Files of a proposal, order, invoice or supplier invoice (PDF and attachments) with a download link, PDF models and email templates | Read the document |
+| `document_generer` ✏️ | Generate or regenerate the PDF, with the model and language chosen | Create the document |
+| `document_envoyer` ✏️ | Send a proposal, order or invoice by email with its PDF, using the Dolibarr email templates, sender and copies; shows the email first, sends only when confirmed; recorded in the agenda | Send by email (advanced permissions) or read the document |
 
 A tool is listed only when the user has the matching permission and the Dolibarr module is enabled. ✏️ tools change data: they are hidden and refused in read-only mode, and they go through the Dolibarr functions (checks, triggers, price history, stock movements), like an entry on screen. As in Dolibarr, a user without the permission to see all thirdparties only sees those they are sales representative of, and only their proposals, orders and invoices (customer and supplier). Product minimum prices are enforced on proposal, order and invoice lines, except for users allowed to ignore them.
 
@@ -64,7 +71,7 @@ Every tool call is recorded in the **Call log** tab of the module setup: date, u
 
 ## Compatibility
 
-- Dolibarr 20 and later (developed and tested on 24.0.4)
+- Dolibarr 20 and later (developed on 24.0.4, every tool tested on 20.0.4, 22.0.5 and 24.0.4)
 - PHP 7.4 and later
 
 ## Installation
