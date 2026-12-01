@@ -261,7 +261,7 @@ class McpInvoiceHelper
 			'overdue' => $overdue ?: null,
 			'payment_term' => McpSalesHelper::dictionaryEntry($db, 'c_payment_term', $f->cond_reglement_id),
 			'payment_mode' => McpSalesHelper::dictionaryEntry($db, 'c_paiement', $f->mode_reglement_id),
-			'currency' => $f->multicurrency_code ?: getDolCurrency(),
+			'currency' => $f->multicurrency_code ?: mcp_currency(),
 			'total_excl_tax' => (float) $f->total_ht,
 			'total_vat' => (float) $f->total_tva,
 			'total_incl_tax' => (float) $f->total_ttc,
@@ -306,6 +306,9 @@ class McpInvoiceHelper
 	 */
 	public static function negativeWarning($f)
 	{
+		if ((int) $f->type === 2) {
+			return (float) $f->total_ht > 0 ? 'The total of this credit note is positive ('.price2num($f->total_ht, 'MT').' excl. tax): it cannot be validated as it is.' : null;
+		}
 		if (!getDolGlobalString('FACTURE_ENABLE_NEGATIVE') && (float) $f->total_ttc < 0) {
 			return 'The total is negative ('.price2num($f->total_ttc, 'MT').'): this invoice cannot be validated as it is.';
 		}

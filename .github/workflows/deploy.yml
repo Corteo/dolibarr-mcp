@@ -66,6 +66,9 @@ jobs:
             **/.git*/**
             .github/**
             tests/**
+            build/**
+            docs/**
+            dist/**
             vendor/**
             composer.json
             composer.lock

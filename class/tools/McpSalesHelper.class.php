@@ -131,7 +131,9 @@ class McpSalesHelper
 		require_once DOL_DOCUMENT_ROOT.'/core/lib/price.lib.php';
 
 		$warnings = array();
-		$mustRespectMin = !getDolGlobalString('MAIN_USE_ADVANCED_PERMS') || !$context->hasRight('produit', 'ignore_price_min_advance');
+		// A credit note gives money back: the minimum selling price and the "on sale" status do not apply.
+		$isCreditNote = $doc->element === 'facture' && (int) $doc->type === 2;
+		$mustRespectMin = !$isCreditNote && (!getDolGlobalString('MAIN_USE_ADVANCED_PERMS') || !$context->hasRight('produit', 'ignore_price_min_advance'));
 		foreach (array_values($lines) as $i => $line) {
 			$n = 'lines['.$i.']';
 			$qty = isset($line['quantity']) ? (float) $line['quantity'] : 1.0;
@@ -152,7 +154,7 @@ class McpSalesHelper
 					'id' => isset($line['product_id']) ? (int) $line['product_id'] : 0,
 					'ref' => isset($line['product_ref']) ? trim($line['product_ref']) : '',
 				)));
-				if (empty($prod->status)) {
+				if (empty($prod->status) && !$isCreditNote) {
 					throw new McpToolException($n.': '.$prod->ref.' is not on sale. Put it on sale first (produit_modifier) or use another product.');
 				}
 				$productId = (int) $prod->id;
@@ -180,7 +182,8 @@ class McpSalesHelper
 					$warnings[] = $n.': '.$prod->ref.' has no selling price, the line is at 0.';
 				}
 				$priceMin = (float) $sell['price_min'];
-				$priceMinTtc = (float) $sell['price_min_ttc'];
+				// price_min_ttc is only returned since Dolibarr 21
+				$priceMinTtc = isset($sell['price_min_ttc']) ? (float) $sell['price_min_ttc'] : (float) price2num($priceMin * (1 + $vat / 100), 'MU');
 				$productDesc = $prod->description;
 				$desc = getDolGlobalInt('PRODUIT_AUTOFILL_DESC') == 0 ? dol_concatdesc($productDesc, $desc) : $desc;
 			} else {
@@ -212,10 +215,11 @@ class McpSalesHelper
 			$infoBits = $npr ? 1 : 0;
 			$lt1 = get_localtax($vat, 1, $doc->thirdparty, $mysoc, $npr);
 			$lt2 = get_localtax($vat, 2, $doc->thirdparty, $mysoc, $npr);
+			// The buying price is passed as '' so that Dolibarr sets it from the product as configured in the Margins module (defineBuyPrice).
 			if ($doc->element === 'facture') {
-				$res = $doc->addline($desc, $puHt, $qty, $vat, $lt1, $lt2, $productId, $discount, '', '', 0, $infoBits, 0, $priceBase, $puTtc, $type, -1, 0, '', 0, 0, null, 0, '', array(), 100, 0, $unit);
+				$res = $doc->addline($desc, $puHt, $qty, $vat, $lt1, $lt2, $productId, $discount, '', '', 0, $infoBits, 0, $priceBase, $puTtc, $type, -1, 0, '', 0, 0, null, '', '', array(), 100, 0, $unit);
 			} elseif ($doc->element === 'commande') {
-				$res = $doc->addline($desc, $puHt, $qty, $vat, $lt1, $lt2, $productId, $discount, $infoBits, 0, $priceBase, $puTtc, '', '', $type, -1, 0, 0, null, 0, '', array(), $unit);
+				$res = $doc->addline($desc, $puHt, $qty, $vat, $lt1, $lt2, $productId, $discount, $infoBits, 0, $priceBase, $puTtc, '', '', $type, -1, 0, 0, null, '', '', array(), $unit);
 			} else {
 				$res = $doc->addline($desc, $puHt, $qty, $vat, $lt1, $lt2, $productId, $discount, $priceBase, $puTtc, $infoBits, $type, -1, 0, 0, 0, '', '', '', '', array(), $unit);
 			}

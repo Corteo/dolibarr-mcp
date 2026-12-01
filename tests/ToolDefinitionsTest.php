@@ -73,7 +73,7 @@ class ToolDefinitionsTest extends TestCase
 			'commande_creer', 'commande_ajouter_lignes', 'commande_supprimer_ligne', 'commande_valider',
 			'facture_creer', 'facture_ajouter_lignes', 'facture_supprimer_ligne', 'facture_valider', 'facture_enregistrer_paiement',
 			'facture_fournisseur_creer', 'facture_fournisseur_ajouter_lignes', 'facture_fournisseur_supprimer_ligne', 'facture_fournisseur_valider',
-			'facture_fournisseur_enregistrer_paiement');
+			'facture_fournisseur_enregistrer_paiement', 'document_generer', 'document_envoyer', 'avoir_creer', 'avoir_imputer');
 		foreach ($this->tools() as $tool) {
 			$def = $tool->definition();
 			$isWrite = in_array($def['name'], $write, true);

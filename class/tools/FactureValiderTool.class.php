@@ -35,9 +35,9 @@ class FactureValiderTool extends McpTool
 	/** @return string */
 	public function description()
 	{
-		return 'Validates a draft customer invoice (facture): it gets its final number (legally binding, the numbering cannot have gaps), '
+		return 'Validates a draft customer invoice (facture) or credit note (avoir): it gets its final number (legally binding, the numbering cannot have gaps), '
 			.'can no longer be edited here, its due date is set and its PDF is generated as in Dolibarr. '
-			.'When Dolibarr is set to decrease stock on invoice validation, give the warehouse_id (see stock_lire). '
+			.'When Dolibarr is set to move stock on invoice validation, give the warehouse_id (see stock_lire): the stock is taken from it, or for a credit note put back into it. '
 			.'Show the user the totals and ask them to confirm before calling.';
 	}
 
@@ -45,7 +45,7 @@ class FactureValiderTool extends McpTool
 	public function inputSchema()
 	{
 		$props = McpInvoiceHelper::identifierProperties();
-		$props['warehouse_id'] = array('type' => 'integer', 'minimum' => 1, 'description' => 'Warehouse the stock is taken from, only when Dolibarr decreases stock on invoice validation.');
+		$props['warehouse_id'] = array('type' => 'integer', 'minimum' => 1, 'description' => 'Warehouse the stock is taken from (or returned to, for a credit note), only when Dolibarr moves stock on invoice validation.');
 		return array('type' => 'object', 'properties' => $props, 'additionalProperties' => false);
 	}
 
@@ -78,10 +78,14 @@ class FactureValiderTool extends McpTool
 			throw new McpToolException('Invoice '.$f->ref.' has no line. Add lines with facture_ajouter_lignes before validating it.');
 		}
 
-		if (!getDolGlobalString('FACTURE_ENABLE_NEGATIVE') && $f->total_ttc < 0) {
-			throw new McpToolException('Invoice '.$f->ref.' has a negative total: a standard invoice must be positive. Use a credit note in Dolibarr for a refund.');
+		$isCreditNote = (int) $f->type === Facture::TYPE_CREDIT_NOTE;
+		if ($isCreditNote && $f->total_ht > 0) {
+			throw new McpToolException('Credit note '.$f->ref.' has a positive total: the total of a credit note must be negative.');
 		}
-		if (!getDolGlobalString('FACTURE_ENABLE_NEGATIVE_LINES')) {
+		if (!$isCreditNote && !getDolGlobalString('FACTURE_ENABLE_NEGATIVE') && $f->total_ttc < 0) {
+			throw new McpToolException('Invoice '.$f->ref.' has a negative total: a standard invoice must be positive. For a refund, create a credit note with avoir_creer.');
+		}
+		if (!$isCreditNote && !getDolGlobalString('FACTURE_ENABLE_NEGATIVE_LINES')) {
 			$perRate = array();
 			foreach ($f->lines as $l) {
 				$k = (string) (float) $l->tva_tx;
@@ -104,7 +108,9 @@ class FactureValiderTool extends McpTool
 			&& $f->hasProductsOrServices(getDolGlobalString('STOCK_SUPPORTS_SERVICES') ? 1 : 2);
 		if ($movesStock) {
 			if ($warehouseId <= 0) {
-				throw new McpToolException('Dolibarr decreases the stock when an invoice is validated: give the warehouse_id to take it from (stock_lire lists the warehouses).');
+				throw new McpToolException($isCreditNote
+					? 'Dolibarr puts the products back in stock when a credit note is validated: give the warehouse_id to return them to (stock_lire lists the warehouses).'
+					: 'Dolibarr decreases the stock when an invoice is validated: give the warehouse_id to take it from (stock_lire lists the warehouses).');
 			}
 			$resql = $db->query("SELECT rowid, statut FROM ".$db->prefix()."entrepot WHERE rowid = ".$warehouseId." AND entity IN (".getEntity('stock').")");
 			$wh = $resql ? $db->fetch_object($resql) : null;
