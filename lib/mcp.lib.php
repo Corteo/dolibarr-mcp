@@ -76,6 +76,8 @@ function mcp_build_registry()
 	require_once __DIR__.'/../class/tools/DocumentsListerTool.class.php';
 	require_once __DIR__.'/../class/tools/DocumentGenererTool.class.php';
 	require_once __DIR__.'/../class/tools/DocumentEnvoyerTool.class.php';
+	require_once __DIR__.'/../class/tools/AvoirCreerTool.class.php';
+	require_once __DIR__.'/../class/tools/AvoirImputerTool.class.php';
 
 	$registry = new McpToolRegistry();
 	$registry->register(new DolibarrInfoTool())
@@ -127,7 +129,9 @@ function mcp_build_registry()
 		->register(new ImpayesAnalyserTool())
 		->register(new DocumentsListerTool())
 		->register(new DocumentGenererTool())
-		->register(new DocumentEnvoyerTool());
+		->register(new DocumentEnvoyerTool())
+		->register(new AvoirCreerTool())
+		->register(new AvoirImputerTool());
 
 	return $registry;
 }

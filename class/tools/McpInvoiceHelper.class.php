@@ -306,6 +306,9 @@ class McpInvoiceHelper
 	 */
 	public static function negativeWarning($f)
 	{
+		if ((int) $f->type === 2) {
+			return (float) $f->total_ht > 0 ? 'The total of this credit note is positive ('.price2num($f->total_ht, 'MT').' excl. tax): it cannot be validated as it is.' : null;
+		}
 		if (!getDolGlobalString('FACTURE_ENABLE_NEGATIVE') && (float) $f->total_ttc < 0) {
 			return 'The total is negative ('.price2num($f->total_ttc, 'MT').'): this invoice cannot be validated as it is.';
 		}

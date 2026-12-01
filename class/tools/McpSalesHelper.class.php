@@ -131,7 +131,9 @@ class McpSalesHelper
 		require_once DOL_DOCUMENT_ROOT.'/core/lib/price.lib.php';
 
 		$warnings = array();
-		$mustRespectMin = !getDolGlobalString('MAIN_USE_ADVANCED_PERMS') || !$context->hasRight('produit', 'ignore_price_min_advance');
+		// A credit note gives money back: the minimum selling price and the "on sale" status do not apply.
+		$isCreditNote = $doc->element === 'facture' && (int) $doc->type === 2;
+		$mustRespectMin = !$isCreditNote && (!getDolGlobalString('MAIN_USE_ADVANCED_PERMS') || !$context->hasRight('produit', 'ignore_price_min_advance'));
 		foreach (array_values($lines) as $i => $line) {
 			$n = 'lines['.$i.']';
 			$qty = isset($line['quantity']) ? (float) $line['quantity'] : 1.0;
@@ -152,7 +154,7 @@ class McpSalesHelper
 					'id' => isset($line['product_id']) ? (int) $line['product_id'] : 0,
 					'ref' => isset($line['product_ref']) ? trim($line['product_ref']) : '',
 				)));
-				if (empty($prod->status)) {
+				if (empty($prod->status) && !$isCreditNote) {
 					throw new McpToolException($n.': '.$prod->ref.' is not on sale. Put it on sale first (produit_modifier) or use another product.');
 				}
 				$productId = (int) $prod->id;
