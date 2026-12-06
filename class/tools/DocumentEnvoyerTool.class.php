@@ -110,6 +110,13 @@ class DocumentEnvoyerTool extends McpTool
 
 		// Sender
 		list($from, $signature) = $this->sender($db, $user, $langs, $settings, $template);
+		$noSender = !isValidEmail(CMailFile::getValidAddress($from, 2));
+		if ($noSender) {
+			if ($send) {
+				throw new McpToolException('No valid sender address: set the email of your Dolibarr user, or the default sender in Setup > Emails. Nothing was sent.');
+			}
+			$warnings[] = 'No valid sender address: the email cannot be sent until the email of the Dolibarr user, or the default sender in Setup > Emails, is set.';
+		}
 
 		// Recipients
 		list($to, $contactIds) = $this->recipients($object, $settings, $outputlangs, $arguments);
@@ -142,13 +149,14 @@ class DocumentEnvoyerTool extends McpTool
 			'type' => $kind,
 			'id' => (int) $object->id,
 			'ref' => $object->ref,
-			'from' => $from,
+			'from' => $from !== '' ? $from : null,
 			'to' => $to,
 			'cc' => $cc !== '' ? $cc : null,
 			'bcc' => $bcc !== '' ? $bcc : null,
 			'subject' => $subject,
 			'body' => $message,
 			'body_is_html' => (bool) dol_textishtml($message),
+			'body_text' => dol_textishtml($message) ? trim(dol_html_entity_decode(dol_string_nohtmltag(preg_replace('/<br\s*\/?>/i', "\n", $message), 0), ENT_QUOTES | ENT_HTML5)) : null,
 			'attachment' => $attach ? ($file !== '' ? basename($file) : dol_sanitizeFileName($object->ref).'.pdf') : null,
 			'template' => !empty($template->id) ? array('id' => (int) $template->id, 'label' => $template->label) : 'default text of Dolibarr',
 			'lang' => $outputlangs->defaultlang,
@@ -219,7 +227,7 @@ class DocumentEnvoyerTool extends McpTool
 		}
 
 		$preview['sent'] = true;
-		unset($preview['body']);
+		unset($preview['body'], $preview['body_text']);
 		if ($warnings) {
 			$preview['warnings'] = array_values(array_filter($warnings, function ($w) {
 				return strpos($w, 'will be generated') === false;
@@ -330,10 +338,6 @@ class DocumentEnvoyerTool extends McpTool
 			$from = isset($aliases[(int) $reg[1] - 1]) ? trim($aliases[(int) $reg[1] - 1]) : '';
 		} else {
 			$from = $user->email ? $clean($user->getFullName($langs)).' <'.$user->email.'>' : '';
-		}
-		$address = CMailFile::getValidAddress($from, 2);
-		if (!isValidEmail($address)) {
-			throw new McpToolException('No valid sender address: set the email of your Dolibarr user, or the default sender in Setup > Emails.');
 		}
 		return array($from, getDolGlobalString('MAIN_MAIL_DO_NOT_USE_SIGN') ? '' : (string) $signature);
 	}
