@@ -199,7 +199,7 @@ class McpProposalHelper
 			'delivery_date' => $p->delivery_date ? dol_print_date($p->delivery_date, '%Y-%m-%d') : null,
 			'payment_term' => McpSalesHelper::dictionaryEntry($db, 'c_payment_term', $p->cond_reglement_id),
 			'payment_mode' => McpSalesHelper::dictionaryEntry($db, 'c_paiement', $p->mode_reglement_id),
-			'currency' => $p->multicurrency_code ?: getDolCurrency(),
+			'currency' => $p->multicurrency_code ?: mcp_currency(),
 			'total_excl_tax' => (float) $p->total_ht,
 			'total_vat' => (float) $p->total_tva,
 			'total_incl_tax' => (float) $p->total_ttc,

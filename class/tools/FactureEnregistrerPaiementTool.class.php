@@ -38,6 +38,7 @@ class FactureEnregistrerPaiementTool extends McpTool
 		return 'Records a payment received from the customer for one validated invoice, as with "Enter payment" in Dolibarr: '
 			.'amount (default: the remaining amount), date, payment method, bank account (when the Bank module is on) and reference such as a cheque number. '
 			.'The invoice is classified paid when nothing remains. The amount cannot exceed what remains to pay. '
+			.'On a validated credit note (avoir) it records the refund paid to the customer (give a positive amount; the bank account is debited). '
 			.'Show the user the invoice, the amount and the account, and ask them to confirm before calling.';
 	}
 
@@ -46,10 +47,10 @@ class FactureEnregistrerPaiementTool extends McpTool
 	{
 		$props = McpInvoiceHelper::identifierProperties();
 		$props = array_merge($props, array(
-			'amount' => array('type' => 'number', 'exclusiveMinimum' => 0, 'description' => 'Amount received, including tax. Default: the remaining amount.'),
+			'amount' => array('type' => 'number', 'exclusiveMinimum' => 0, 'description' => 'Amount received (or refunded, for a credit note), including tax, positive. Default: the remaining amount.'),
 			'date' => array('type' => 'string', 'description' => 'Payment date YYYY-MM-DD. Default today.'),
 			'payment_mode_code' => array('type' => 'string', 'description' => 'Payment method code, e.g. VIR, CHQ, CB, LIQ. Default: the invoice method.'),
-			'bank_account_id' => array('type' => 'integer', 'minimum' => 1, 'description' => 'Bank account credited. Default: the invoice account, or the only open account. Required otherwise when the Bank module is on.'),
+			'bank_account_id' => array('type' => 'integer', 'minimum' => 1, 'description' => 'Bank account credited (debited for a refund). Default: the invoice account, or the only open account. Required otherwise when the Bank module is on.'),
 			'reference' => array('type' => 'string', 'maxLength' => 50, 'description' => 'Payment reference, e.g. cheque or transfer number.'),
 			'issuer' => array('type' => 'string', 'maxLength' => 255, 'description' => 'Cheque or transfer issuer, when different from the customer.'),
 			'note' => array('type' => 'string', 'description' => 'Internal note on the payment.'),
@@ -86,23 +87,28 @@ class FactureEnregistrerPaiementTool extends McpTool
 			$why = (int) $f->status === 0 ? 'a draft: validate it first with facture_valider' : 'already '.McpInvoiceHelper::statusCode($f->status);
 			throw new McpToolException('Invoice '.$f->ref.' is '.$why.'. Only a validated unpaid invoice can receive a payment.');
 		}
-		if (!in_array((int) $f->type, array(Facture::TYPE_STANDARD, Facture::TYPE_REPLACEMENT, Facture::TYPE_DEPOSIT), true)) {
+		$isCreditNote = (int) $f->type === Facture::TYPE_CREDIT_NOTE;
+		if (!$isCreditNote && !in_array((int) $f->type, array(Facture::TYPE_STANDARD, Facture::TYPE_REPLACEMENT, Facture::TYPE_DEPOSIT), true)) {
 			throw new McpToolException('Invoice '.$f->ref.' is a '.McpInvoiceHelper::typeCode($f->type).': record its payment in Dolibarr.');
 		}
-		if (!empty($f->multicurrency_code) && $f->multicurrency_code !== getDolCurrency()) {
+		if (!empty($f->multicurrency_code) && $f->multicurrency_code !== mcp_currency()) {
 			throw new McpToolException('Invoice '.$f->ref.' is in '.$f->multicurrency_code.': record payments in another currency in Dolibarr.');
 		}
 
 		$remain = (float) price2num($f->total_ttc - $f->getSommePaiement() - $f->getSumCreditNotesUsed() - $f->getSumDepositsUsed(), 'MT');
+		if ($isCreditNote) {
+			// A credit note is "paid" by giving the money back: amounts are negative in Dolibarr, positive here.
+			$remain = -$remain;
+		}
 		if ($remain <= 0) {
-			throw new McpToolException('Nothing remains to pay on invoice '.$f->ref.'.');
+			throw new McpToolException($isCreditNote ? 'Nothing remains to refund on credit note '.$f->ref.'.' : 'Nothing remains to pay on invoice '.$f->ref.'.');
 		}
 		$amount = isset($arguments['amount']) ? (float) price2num($arguments['amount'], 'MT') : $remain;
 		if ($amount <= 0) {
 			throw new McpToolException('amount must be positive.');
 		}
 		if ($amount > $remain + 0.001) {
-			throw new McpToolException('The amount ('.$amount.') is more than what remains to pay on invoice '.$f->ref.' ('.$remain.').');
+			throw new McpToolException('The amount ('.$amount.') is more than what remains to '.($isCreditNote ? 'refund on credit note ' : 'pay on invoice ').$f->ref.' ('.$remain.').');
 		}
 
 		$date = !empty($arguments['date']) ? McpSalesHelper::parseDate($arguments['date'], 'date') : dol_now();
@@ -144,7 +150,7 @@ class FactureEnregistrerPaiementTool extends McpTool
 
 		$p = new Paiement($db);
 		$p->datepaye = $date;
-		$p->amounts = array($f->id => $amount);
+		$p->amounts = array($f->id => $isCreditNote ? -$amount : $amount);
 		$p->multicurrency_amounts = array();
 		$p->multicurrency_code = array($f->id => $f->multicurrency_code);
 		$p->multicurrency_tx = array($f->id => $f->multicurrency_tx);
@@ -162,7 +168,7 @@ class FactureEnregistrerPaiementTool extends McpTool
 		}
 		if (isModEnabled('bank')) {
 			$issuer = isset($arguments['issuer']) ? trim($arguments['issuer']) : '';
-			if ($p->addPaymentToBank($context->user, 'payment', '(CustomerInvoicePayment)', $accountId, $issuer, '') < 0) {
+			if ($p->addPaymentToBank($context->user, 'payment', $isCreditNote ? '(CustomerInvoicePaymentBack)' : '(CustomerInvoicePayment)', $accountId, $issuer, '') < 0) {
 				$db->rollback();
 				throw new McpToolException('Payment not recorded: '.McpProductHelper::errorOf($p));
 			}
@@ -175,7 +181,7 @@ class FactureEnregistrerPaiementTool extends McpTool
 		$result['payment'] = array_filter(array(
 			'id' => (int) $paymentId,
 			'ref' => $p->ref,
-			'amount' => $amount,
+			'amount' => $isCreditNote ? -$amount : $amount,
 			'date' => dol_print_date($date, '%Y-%m-%d'),
 			'mode' => $p->paiementcode,
 			'bank_account_id' => $accountId ?: null,
